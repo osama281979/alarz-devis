@@ -83,6 +83,12 @@ textarea.inp{resize:vertical}
 .seg button{flex:1;border:0;background:transparent;padding:10px 14px;min-height:44px;font-weight:700;color:var(--dim)}
 .seg button.on{background:var(--accent);color:var(--on-accent)}
 .basis-note{font-size:13px;color:var(--dim);margin:9px 2px 0;line-height:1.55}
+.ident-box{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;border:1px solid var(--gold);background:color-mix(in srgb,var(--gold) 7%,var(--surface2));border-radius:14px;padding:12px 16px;margin-bottom:14px}
+.ident-box .seg{min-width:250px}
+.ident-box .basis-note{flex:1;min-width:230px;margin:0;padding-bottom:4px}
+@media(max-width:600px){.ident-box>div{flex:1}.ident-box .seg{min-width:0;width:100%}}
+.ident-inline{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--dim);font-size:13px}
+.ident-inline .seg button{padding:7px 14px;min-height:38px}
 .addtva-wrap{margin-top:14px}
 .results-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 10px}
 .results-head .cnt{font-weight:700;color:var(--accent)}
@@ -151,9 +157,11 @@ textarea.inp{resize:vertical}
 .modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:24px;box-shadow:var(--shadow)}
 .modal h3{margin:0 0 6px;font-size:20px}
 .modal .sub{color:var(--dim);font-size:13.5px;margin:0 0 14px}
-.var-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.var-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px;margin-top:12px}
 .var-btn{border:1px solid var(--border);background:var(--surface2);border-radius:11px;padding:10px 12px;min-height:44px;font-weight:600;text-align:start;line-height:1.3}
 .var-btn:hover{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--surface2))}
+.var-btn .var-name{display:block}
+.var-btn .var-meta{display:block;font-size:11.5px;color:var(--dim);font-weight:500;margin-top:3px;line-height:1.5;word-break:break-all}
 .toast{position:fixed;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:50%;transform:translateX(-50%) translateY(20px);background:var(--accent);color:var(--on-accent);padding:12px 22px;border-radius:999px;font-weight:600;z-index:120;opacity:0;pointer-events:none;transition:all .25s;box-shadow:var(--shadow);max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .toast.err{background:var(--danger);color:#fff}
@@ -190,6 +198,7 @@ textarea.inp{resize:vertical}
 .dv-ref{color:#6f7a6e;font-size:12px;word-break:break-all}
 .dv-name{font-weight:600}
 .dv-brand{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#b9975b;margin-top:2px}
+.dv-ref-m{display:none}
 .dv-totals{display:flex;flex-wrap:wrap;justify-content:space-between;gap:30px;margin-top:24px;align-items:flex-start}
 .dv-words{max-width:380px;font-size:12.5px;line-height:1.65;color:#4c5a50}
 .dv-words b{color:#173f2e}
@@ -219,6 +228,7 @@ textarea.inp{resize:vertical}
  .dv-table td{padding:9px 6px 9px 0}
  .dv-table .r{padding-left:6px}
  .dv-table .hide-m{display:none}
+ .dv-ref-m{display:block;font-size:11px;color:#6f7a6e;margin-top:2px;word-break:break-all}
  .dv-sign{gap:20px}
  .dv-sum{width:100%}
  .logo-plaque img{height:42px}
@@ -267,6 +277,7 @@ html.alarz-unlocked #passwordGate{display:none!important}
  .wrap{padding:0;max-width:none}
  .devis-sheet{box-shadow:none!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border-radius:0}
  .dv-table .hide-m{display:table-cell!important}
+ .dv-ref-m{display:none!important}
 }
 </style>
 <script>
@@ -383,15 +394,25 @@ try{
 
   <div class="card">
     <h2 data-i18n="addProducts">إضافة المنتجات</h2>
-    <p class="sub" data-i18n="addSub">امسح الباركود، أو ابحث، أو اختر بالصنف والماركة والصنف الفرعي.</p>
+    <p class="sub" data-i18n="addSub">امسح باركود الدرجة، أو اكتب SKU، أو ابحث، أو اختر بالصنف والماركة والصنف الفرعي.</p>
+    <div class="ident-box">
+      <div>
+        <label class="fl" data-i18n="identLab">المعرّف</label>
+        <div class="seg" role="group" aria-label="Barcode / SKU">
+          <button type="button" data-ident="barcode" class="on" data-i18n="identBarcode">باركود</button>
+          <button type="button" data-ident="sku" data-i18n="identSku">SKU</button>
+        </div>
+      </div>
+      <p class="basis-note" data-i18n="identNote">اللي يظهر في عمود Référence في العرض الفرنساوي — وخانة الإضافة تقبل الباركود والـSKU في الحالتين.</p>
+    </div>
     <div class="barcode-row">
       <div>
-        <label class="fl" for="barcodeInp" data-i18n="barcode">الباركود</label>
+        <label class="fl" for="barcodeInp" id="barcodeLab">الباركود</label>
         <div class="barcode-box">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M21 6v12"/></svg>
-          <input class="inp num" id="barcodeInp" dir="ltr" style="text-align:start" autocomplete="off" inputmode="numeric">
+          <input class="inp num" id="barcodeInp" dir="ltr" style="text-align:start" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
         </div>
-        <div style="font-size:12px;color:var(--dim);margin-top:5px" data-i18n="barcodeHint">امسح أو اكتب الباركود ثم Enter</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:5px" id="barcodeHintEl">امسح أو اكتب باركود الدرجة ثم Enter</div>
       </div>
       <div>
         <label class="fl" for="searchInp" data-i18n="searchLab">بحث</label>
@@ -477,6 +498,12 @@ try{
 <section id="viewPreview" class="hidden">
   <div class="rowflex no-print" style="margin-top:22px">
     <button type="button" class="btn ghost" id="btnBack" data-i18n="back">رجوع للتحرير</button>
+    <div class="ident-inline"><span data-i18n="identLab">المعرّف</span>
+      <div class="seg" role="group" aria-label="Barcode / SKU">
+        <button type="button" data-ident="barcode" class="on" data-i18n="identBarcode">باركود</button>
+        <button type="button" data-ident="sku" data-i18n="identSku">SKU</button>
+      </div>
+    </div>
     <span style="flex:1"></span>
     <button type="button" class="btn gold" id="btnPrint2" data-i18n="print">طباعة / PDF</button>
     <button type="button" class="btn" id="btnSave2" data-i18n="save">حفظ العرض</button>
@@ -619,10 +646,17 @@ try{
 
 <script>
 "use strict";
-/* AL ARZ Devis — web version. Catalogue: 81 real ERP products exported 2026-12-20.
+/* AL ARZ Devis — web version. Catalogue: 81 real ERP products exported 2026-12-20;
+   variation codes/prices/stock for all 411 shades exported from the ERP 2026-12-21.
    Everything (clients, quotations, learned barcodes, settings) is saved in
    this browser on this device only. No server calls. */
 var DEFAULT_PRODUCTS = [{"id":1,"name":"DALI - BASE COAT","sku":"5280060149481","price":[11.008],"stock":234,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Dali","tax":"TVA 19%","variations":[]},{"id":2,"name":"DALI - LIP LINER PENCIL","sku":"0277","price":[13.685],"stock":1890,"type":"variable","category":"LIP MAKEUP","subcategory":"Lip Liner Pencil","brand":"Dali","tax":"TVA 19%","variations":["BARE","COCOA","ROMANTIC ROSE","SOFT BROWN","NAKED"]},{"id":3,"name":"DALI - NAIL POLISH","sku":"0278","price":[8.687],"stock":7727,"type":"variable","category":"NAIL","subcategory":"Nail Polish","brand":"Dali","tax":"TVA 19%","variations":["66ESPRESSO","22 SUNSET BEIGE","23 CASHMERE","17 SMOOTHIE","44 SEASHELL","24 MUSE","26 BLOSSOM","13 FLORAL","69 MOON RIVER","11 ROSEWOOD","33 RUBY","21 PETAL","20 ANGEL","25 SATIN","08 BALLERINA","27 ROMANTIC","67 EVERGREEN","39 OCEAN DRIVE","68 VELVET","01 MILKBATH","02 CREAM","04 MOONLIGHT","03 PEARL","07 FAIRY","05 DIAMOND","65 NAVY","53 TWILIGHT","60 BROWNIE","75 CHERRY PIE","74 DREAMY","70 JELLO","73 SLUSHIE","72 PINK LATTE","71 MOCHI"]},{"id":4,"name":"DALI - TOP COAT","sku":"5280060149498","price":[11.008],"stock":234,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Dali","tax":"TVA 19%","variations":[]},{"id":5,"name":"DALI CLEANSING BALM","sku":"5280060115240","price":[20.16],"stock":75,"type":"single","category":"FACE CARE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":6,"name":"DALI Cleasing Gel","sku":"5280060114885","price":[15.49],"stock":166,"type":"single","category":"FACE CARE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":7,"name":"DALI Cleasing Milk","sku":"5280060115202","price":[18.55],"stock":289,"type":"single","category":"FACE CARE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":8,"name":"DALI CREAMY BLUSH","sku":"0276","price":[19.933],"stock":2562,"type":"variable","category":"FACE MAKEUP","subcategory":"Creamy Blush","brand":"Dali","tax":"TVA 19%","variations":["BOYFRIEND","HOT CHILLI","SUNDAY MORNING","MARSHMALLOW"]},{"id":9,"name":"DALI Hand & Body Coconut","sku":"5280060115042","price":[17.39],"stock":194,"type":"single","category":"BODY CARE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":10,"name":"DALI Lip Balm","sku":"0244","price":[15.98,16.75],"stock":7898,"type":"variable","category":"LIP CARE","subcategory":"","brand":"Dali","tax":null,"variations":["PEACH SORBET","STRAWBERRY","COTTON CANDY","RASPBERRY JAM","VANILLA CAKE","CHERRY GLAZE","WATERMELON SUGAR","SALTED CARAMEL","PINKMERINGUE"]},{"id":11,"name":"DALI Micellar Water","sku":"5280060109324","price":[11.21],"stock":451,"type":"single","category":"FACE CARE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":12,"name":"DALI Moisturizer 30ml","sku":"5280060115233","price":[21.61],"stock":330,"type":"single","category":"FACE CARE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":13,"name":"DALI Pouch","sku":"0261","price":[27.1],"stock":4,"type":"single","category":"ACCESSOIRE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":14,"name":"DALI Sunscreen sunglow SPF 50","sku":"5280060114991","price":[24.99],"stock":457,"type":"single","category":"SUN CARE","subcategory":"","brand":"Dali","tax":"TVA 19%","variations":[]},{"id":15,"name":"DALI Sunscreen sunglow SPF 50","sku":"0260","price":[21.61],"stock":667,"type":"variable","category":"SUN CARE","subcategory":"","brand":"Dali","tax":null,"variations":["SUNKISSED","SUN BEAM"]},{"id":16,"name":"DALI Walnut Scrub Pot","sku":"5280060115264","price":[11.93],"stock":271,"type":"single","category":"BODY CARE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":17,"name":"Nail Polish","sku":"YM01","price":[4.98],"stock":4426,"type":"variable","category":"NAIL","subcategory":"Nail Polish","brand":"Yves Morel","tax":null,"variations":["0 - Dark Black","1 - White Pearl","10 - Wild Blue Yonder Holo Effect","11 - Faded Blush","112 - Lapis Blue","123 - Pinkish Purple","129 - Languid Lavender","130 - Pale Pink","133 - Opera Mauve","136 - Brandy Rose","137 - Oslo Grey","138 - Limed Ash","139 - Sandstone","140 - Grape Purple","141 - Lavender Grey","142 - Carousel Pink","146 - Vanilla","147 - Grey Pink","148 - Pastel Purple","15 - Pinkish Grey","152 - Rose Lily","153 - Spun Pearl","154 - Blue Angel","157 - Wild Yellow","16 - Donkey Brown","165 - Pale Purple","166 - Faded Pink","169 - Fountain Blue","17 - Nobel","172 - Lavender Pink","20 - Tulip Pink","200 - Clear White Nail French","201 - Clear Pink","202 - Rosy Nude Nail French","22 - Pink Swan","24 - Blossom","25 - Light Mauve","26 - Ruddy Pink","27 - Velvet Maroon","28 - Cotton Seed","29 - Copper Rose","3 - Rose Pink Pearl","30 - Dark Chestnut","4 - Pink Pearl Holo Effect","400 - Black Matte","401 - Dark Navy Matte","402 - Blackberry Matte","403 - Red Wine Matte","42 - Brownish Purple","43 - Light Red","44 - Almond Frost","46 - Midnight Purple Holo Effect","47 - Marble Blue","48 - Mirage","49 - Seal Brown","5 - Fogy White Holo Effect","50 - Rangoon Green","500 - Thunder Black Glitter","501 - Silver Chalice Glitter","502 - Copper Rose Pink Glitter","503 - Earth Gold Glitter","57 - Red Strawberry","58 - Dark Red","6 - Cloudy Blue Holo Effect","61 - Tealish Blue","62 - Pinkish Purple","63 - Rosy Finch","64 - Liver Brown","65 - Natural Browny Grey","66 - Vampire Brown","68 - Royal Blue","69 - Pansy Purple","7 - Blue Purple Holo Effect","70 - Bordeaux","71 - Wine Berry","72 - Dark Bordeaux","74 - Dark White","77 - Light Bordeaux","78 - Bright Grey","79 - Blue Whale","8 - Coral Blue Holo Effect","80 - Falu Red Glitter","81 - Dark Tan Red Glitter","82 - Regal Blue Holo Effect","83 - Mineral Green Holo Effect","84 - Silver Chalice","85 - Gold Chalice","86 - Midnight Moss","87 - Mountain Mist","88 - Old Rose","9 - Pale Goldenrod Holo Effect","93 - Cornell Red","96 - Brick Red","98 - Neon Burnt Pink Fluorescent","100 - Neon Ruby Red Fluorescent","171 - Pink Rose","97 - Neon Pinkish Red Fluorescent","151 - Beauty Bush","161 - Salmon Pink","170","160 - Persian Pink","158 - Deep Peach","203 - Dust Storm Nail French","116","176 - Summer Green","177 - Blue Hosta","174 - Pink Flare Holo Effect","168 - Greyish Green","167 - Slime Green","173-CarouselPinkHoloEffect","175 - Beauty Bush","102 - Neon Cerise Pink Fluorescent","101 - Neon Brilliant Rose Fluorescent","106","115","155 - Shadow Green","156 - Neon Pink","150 - Nude Yellow","YMNailPolish35","YMNailPolish67","YMNailPolish159","YMNailPolish162","YMNailPolish163","YMNailPolish164","YMNailPolish23","YMNailPolish52"]},{"id":18,"name":"YM After sun","sku":"5285000854883","price":[14.97],"stock":0,"type":"single","category":"SUN CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":19,"name":"YM All in One Foundation","sku":"YM87","price":[17.2],"stock":756,"type":"variable","category":"FACE MAKEUP","subcategory":"All in One Foundation","brand":"Yves Morel","tax":null,"variations":["67 - Light Ivory","68 - Ivory","69 - Soft Beige","70 - Light Beige","71 - Classic Beige","72 - Sable","73 - Light Brown"]},{"id":20,"name":"YM Base Coat - Nail Protection and Extended Manicure Lifespan","sku":"YMBC","price":[7.76,20.55],"stock":294,"type":"variable","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":["75ML","13 ML"]},{"id":21,"name":"YM Biphasic makeup remover","sku":"5285000850489","price":[17.27],"stock":0,"type":"single","category":"FACE CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":22,"name":"YM Blooming Candy Fragrance lotion 250 ml","sku":"5285000850526","price":[14.71],"stock":43,"type":"single","category":"BODY CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":23,"name":"YM Blooming Candy fragrance mist 250 ml","sku":"5285000850496","price":[14.71],"stock":15,"type":"single","category":"BODY CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":24,"name":"YM Blush High Definition","sku":"YM74","price":[17.83,32.17],"stock":250,"type":"variable","category":"FACE MAKEUP","subcategory":"BLUSH HIGH DEFINITION","brand":"Yves Morel","tax":null,"variations":["1 - Dark Salmon","10 - Rosy Pink","17 - Coral Pink","19 - Dark Peach","2 - Peach","22 - Pinkish Tan","27 - Pinkish Brown","30 - Rose","33 - Dusty Pink"]},{"id":25,"name":"YM Blush Mosaique","sku":"YM12","price":[13.17],"stock":206,"type":"variable","category":"FACE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":["10 - Brown Rust","11 - Light Brownish","14 - Peachy","15 - Pinkish"]},{"id":26,"name":"YM Blush Terra","sku":"YM11","price":[13.91],"stock":538,"type":"variable","category":"FACE MAKEUP","subcategory":"Blush Terra","brand":"Yves Morel","tax":null,"variations":["90 - Brownish Bear","91 - Dusky Rose Pink","92 - Peach","93 - Orange Salmon","94 - Light Brown"]},{"id":27,"name":"YM Bronzing Powder","sku":"YM79","price":[16.46],"stock":37,"type":"variable","category":"FACE MAKEUP","subcategory":"BRONZING POWDER","brand":"Yves Morel","tax":null,"variations":["30 - Light Bronze Brown","31 - Medium Bronze Brown","32 - Deep Bronze Brown"]},{"id":28,"name":"YM Clear French Manicure Treatment for Nail Beauty","sku":"5285000853275","price":[6.52],"stock":0,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":[]},{"id":29,"name":"YM Compact Powder","sku":"YM08","price":[10.95],"stock":43,"type":"variable","category":"FACE MAKEUP","subcategory":"Compact Powder","brand":"Yves Morel","tax":null,"variations":["50 - Porcelain","51 - Classic Ivory","52 - Natural Ivory","53 - Warm Nude","54 - Natural Beige","55 - Light Beige"]},{"id":30,"name":"YM Compact powder SPF 50","sku":"0259","price":[21.59],"stock":33,"type":"variable","category":"SUN CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":["light ref 60","medium 61","deep 62"]},{"id":31,"name":"YM Concealer Pot","sku":"YM14","price":[8.0],"stock":0,"type":"variable","category":"FACE MAKEUP","subcategory":"Concealer Pot","brand":"Yves Morel","tax":null,"variations":["1 - Honey","2 - Nude","3 - Medium","4 - Brown"]},{"id":32,"name":"YM Contouring Stick Pro","sku":"YM91","price":[10.95],"stock":13,"type":"variable","category":"FACE MAKEUP","subcategory":"CONTOURING STICK","brand":"Yves Morel","tax":null,"variations":["800 - Light Beige","801 - Natural Beige","802 - Natural Brown","803 - Deep Brown"]},{"id":33,"name":"YM Creamy Contouring Palette","sku":"YM93","price":[21.31],"stock":16,"type":"single","category":"FACE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":34,"name":"YM Cuticle Softener with Hydro-Nourishing Effect","sku":"YMCT","price":[7.76,20.55],"stock":60,"type":"variable","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":["75ML","13 ML"]},{"id":35,"name":"YM Electric Eye Pencil","sku":"YM69","price":[9.81],"stock":406,"type":"variable","category":"EYE MAKEUP","subcategory":"ELECTRIC EYE PECNIL","brand":"Yves Morel","tax":null,"variations":["black","brown"]},{"id":36,"name":"YM Eye Brow Pencil","sku":"YM78","price":[11.29],"stock":212,"type":"variable","category":"EYE MAKEUP","subcategory":"EYE BROW PENCIL","brand":"Yves Morel","tax":null,"variations":["1- Brown","2 - Light Brown","3 - Deep Brown","4 - Natural Brown"]},{"id":37,"name":"YM Eye Liner Haute Precision","sku":"YM84","price":[9.48],"stock":50,"type":"single","category":"EYE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":38,"name":"YM Eye Pencil","sku":"0223","price":[7.88],"stock":320,"type":"variable","category":"EYE MAKEUP","subcategory":"Eye Pencil","brand":"Yves Morel","tax":null,"variations":["50 - Navy","green","blue","53 - Light Blue","Grey","55 - Light Green","Silver","58 - Pinkish Purple","59 - Purple","black","Brown","Gold","White"]},{"id":39,"name":"YM Eye shadow palette","sku":"0274","price":[31.238],"stock":77,"type":"variable","category":"EYE MAKEUP","subcategory":"Eye Shadow Palette","brand":"Yves Morel","tax":"TVA 19%","variations":["Volcano","Umber","Frosting"]},{"id":40,"name":"YM Eye Shadow Pencil","sku":"YM55","price":[7.88],"stock":595,"type":"variable","category":"EYE MAKEUP","subcategory":"Eye Shadow Pencil","brand":"Yves Morel","tax":null,"variations":["200 - Dark Blue","201 - Ocean Blue","202 - Greyish Green","203 - Browny Bordeaux","204 - Light Brown","205 - Gold Rose","206 - White","207 - Shimmer Gold","208 - Bronze Gold","210 - Green","211 - Pistache","212 - Aqua Blue","213 - Pink","Black","Black Glitter","Brown"]},{"id":41,"name":"YM Eye Shadow Set","sku":"YM36","price":[9.81],"stock":402,"type":"variable","category":"EYE MAKEUP","subcategory":"EYE SHADOW SET","brand":"Yves Morel","tax":null,"variations":["10- smokey","11- Nude","12- Pinky","13- Peachy"]},{"id":42,"name":"YM Face primer","sku":"5285000851257","price":[28.56],"stock":0,"type":"single","category":"FACE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":43,"name":"YM FACE SHIELD","sku":"5285000854111","price":[23.67],"stock":107,"type":"single","category":"SUN CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":44,"name":"YM Highlighting Powder","sku":"YM80","price":[17.2],"stock":2,"type":"variable","category":"FACE MAKEUP","subcategory":"HIGHLIGHTING POWDER","brand":"Yves Morel","tax":null,"variations":["40 - Luminous White","41 - Luminous Gold","42 - Luminous Pink"]},{"id":45,"name":"YM Hydrating facial cleanser 250 ml","sku":"5285000850458","price":[14.71],"stock":5,"type":"single","category":"FACE CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":46,"name":"YM Hydrating Milky make up remover 250ml","sku":"5285000850472","price":[14.71],"stock":2,"type":"single","category":"FACE CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":47,"name":"YM Ink Liner: Long-Lasting, High-Definition Eyeliner","sku":"YM07","price":[9.48],"stock":100,"type":"single","category":"EYE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":48,"name":"YM LIP GLOSS","sku":"YM117","price":[16.26],"stock":372,"type":"variable","category":"LIP MAKEUP","subcategory":"LIP GLOSS","brand":"Yves Morel","tax":null,"variations":["20-PINKNUDE","21-BEIGENUDE","22-PINK","23-BORDEAU"]},{"id":49,"name":"YM Lip Liner Pencil","sku":"YM22","price":[7.6,7.88],"stock":2286,"type":"variable","category":"LIP MAKEUP","subcategory":"Lip Liner Pencil","brand":"Yves Morel","tax":null,"variations":["1-BeigeRosee","10 - Brownish Gold","11 - Brownish Pink","13 - Pale Red","14 - Brown Rust","16 - Tulip Pink","17 - Terra Cotta","18 - Salmon Pink","19 - Orangy Red","2 - Deep Beige Rosee","20 - Deep Chestnut","21 - Reddish Orange","22 - Cocoa","23 - Mocha","24 - Burning Sand","25 - Clay Brown","26 - Apple Blossom","27 - Smoky Topaz","29 - Dark Rose","30 - Cherry","31 - Turkish Rose","32 - Solid PInk","33 - Lotus","34 - Dark Coral","35 - Rose Vale","36 - Brick Rose","37 - Purple","38 - Mandy","39 - Watermelon Pink","40 - Warm Pink","41 - Rose Gold","42 - Light Carmine PInk","43 - Dusky Rose","44 - Reddish","45 - Tulip Terra Cotta","46 - Dusky Beige Rose","47 - Coral Beige Rosee","6 - Bordeaux","7 - Cranberry","8 - Dusty Rose","9 - Dark Pink","YMLipLinerPencil-03","48","5","4"]},{"id":50,"name":"YM Lip Oil","sku":"0243","price":[16.26],"stock":0,"type":"variable","category":"LIP CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":["VANILLA","CUPCAKE","PEACH","CHERRY"]},{"id":51,"name":"YM Lip Stick Matte Luxurious  Moisturizing Finish","sku":"YM02-2","price":[10.45],"stock":582,"type":"variable","category":"LIP MAKEUP","subcategory":"Lip Stick Matte","brand":"Yves Morel","tax":null,"variations":["200-RoseVale","201 - Dark Mauve","202 - Apple Blossom","203 - Solid Pink","204 - Deep Coffee","205 - Boysenberry","206 - Red","207 - Bordeaux","208 - Beige Rosee","209 - Light Beige Rosee","210 - Dusky Beige Rosee","211 - Coral Beige Rosee","212 - Mauve","213 - Purple Brown"]},{"id":52,"name":"YM Lip Stick Shiny: Luxurious Nourishing with Intense Color","sku":"YM02","price":[10.45],"stock":656,"type":"variable","category":"LIP MAKEUP","subcategory":"Lip Stick Shiny","brand":"Yves Morel","tax":null,"variations":["1 - Pale Brown","101 - Sepia Skin","103-PottersClay","105-LightBeigeRosee","108-AppleRose","11-MuleFawn","112-LightBrownish","114-SanguineBrown","115-BeigeRosee","19-PansyPurple","20-DarkTerraCotta","21-DarkRose","24-RaspberryRose","26-DeepRose","28-RosyBrown","32-DarkRose","34-Clay","36-Ironstone","4-Pinkish","40-TulipPink","41-DustyRose","42-SmokyTopaz","43-PaleCarmine","58-Red","71-LightBordeaux","72-Bordeaux","89-FrenchRose"]},{"id":53,"name":"YM Liquid Concealer: Long-Lasting Skin Perfection","sku":"YM82","price":[13.39],"stock":917,"type":"variable","category":"FACE MAKEUP","subcategory":"LIQUID CONCEALER","brand":"Yves Morel","tax":null,"variations":["10 - Medium","11 - Nude","12 - Sand","9 - Light"]},{"id":54,"name":"YM Liquid Foundation Silk Finish Longwear","sku":"YM81","price":[25.18],"stock":78,"type":"variable","category":"FACE MAKEUP","subcategory":"Liquid Foundation","brand":"Yves Morel","tax":null,"variations":["49 - Soft Beige","50 - Light Beige","51 - Beige","52 - Buff Beige","53 - Warm Beige"]},{"id":55,"name":"YM Liquid Highlighter","sku":"YM94","price":[13.91],"stock":748,"type":"variable","category":"FACE MAKEUP","subcategory":"LIQUID HIGHLIGHTER","brand":"Yves Morel","tax":null,"variations":["80 - Silver Chalice","81 - Rose Gold","82 - Rodeo Gold","83 - Champagne"]},{"id":56,"name":"YM Liquid Lip Matte","sku":"YM83","price":[13.91],"stock":1411,"type":"variable","category":"LIP MAKEUP","subcategory":"Liquid Lip Matte","brand":"Yves Morel","tax":null,"variations":["1-BeigeRosee","10 - Rose Taupe","11 - Light Marron","12 - Rose Vale","2 - Dusky Rose","4 - Raspberry Glace","5 - Dark Mauve","6 - Dark Raspberry","7 - Deep Red","8 - Bordeaux","9 - Brown Rosee","14","15"]},{"id":57,"name":"YM LOOSE POWDER","sku":"0272","price":[20.66],"stock":99,"type":"variable","category":"FACE MAKEUP","subcategory":"LOOSE POWDER","brand":"Yves Morel","tax":null,"variations":["1-BANANA","2-PINK","3-NUDE"]},{"id":58,"name":"YM MASCARA 3D","sku":"5285000854425","price":[10.45],"stock":279,"type":"single","category":"EYE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":59,"name":"YM MASCARA BOLD","sku":"5285000850434","price":[16.02],"stock":5,"type":"single","category":"EYE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":60,"name":"YM MASCARA EXTRA VOLUME","sku":"0264","price":[14.24],"stock":15,"type":"single","category":"EYE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":61,"name":"YM Mascara Gel Sourcils","sku":"5285000854654","price":[13.64],"stock":149,"type":"single","category":"EYE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":62,"name":"YM Matte Top Coat - Transformative Nail Polish Finish","sku":"5285000853312","price":[6.52],"stock":0,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":[]},{"id":63,"name":"YM Micellar cleansing 3 en 1  250ml","sku":"5285000850465","price":[8.67],"stock":37,"type":"single","category":"FACE CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":64,"name":"YM Morphe Face-Powder Contouring Go","sku":"YM92","price":[28.21],"stock":219,"type":"variable","category":"FACE MAKEUP","subcategory":"Morphe Face-Powder","brand":"Yves Morel","tax":null,"variations":["NUDE","WILD"]},{"id":65,"name":"YM Nail Growth Protein-Rich, Hardener for Healthy Nails","sku":"5285000853336","price":[7.76],"stock":3,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":[]},{"id":66,"name":"YM Nail Hardener - Resilient Beauty and Stronger Nails","sku":"YMH","price":[7.76,24.46],"stock":180,"type":"variable","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":["75ML","13 ML"]},{"id":67,"name":"YM Night Fluo - Matte Finish UV Nail Treatment","sku":"5285000853329","price":[6.52],"stock":0,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":[]},{"id":68,"name":"YM No More Yellow - Ultimate Nail Whitening Treatment","sku":"5285000853343","price":[6.52],"stock":1,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":[]},{"id":69,"name":"YM Oil control cleanser 250ml","sku":"5285000850441","price":[14.71],"stock":88,"type":"single","category":"FACE CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":70,"name":"YM Quick Dry Fast Top Coat: Rapid Protection Performance","sku":"YMSV","price":[7.76,20.55],"stock":115,"type":"variable","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":["75ML","13 ML"]},{"id":71,"name":"YM QUICK EYE STYLER","sku":"YM56","price":[13.3],"stock":65,"type":"variable","category":"EYE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":["BLACK","BROWN"]},{"id":72,"name":"YM Secret Island fragarance lotion 250 ml","sku":"5285000850533","price":[14.71],"stock":2,"type":"single","category":"BODY CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":73,"name":"YM Secret Island fragrance mist 250 ml","sku":"5285000850502","price":[14.71],"stock":0,"type":"single","category":"BODY CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":74,"name":"YM Soft & Dry Double Coverage Face Powder","sku":"YM54","price":[16.46],"stock":69,"type":"variable","category":"FACE MAKEUP","subcategory":"SOFT & DRY POWDER","brand":"Yves Morel","tax":null,"variations":["1 - Porcelain","2 - Classic Ivory","3 - Warm Nude","4 - Nude"]},{"id":75,"name":"YM Sweet Blossom fragarance Mist 250 ml","sku":"5285000850519","price":[14.71],"stock":0,"type":"single","category":"BODY CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":76,"name":"YM Sweet Blossom fragrance lotion 250 ml","sku":"5285000850540","price":[14.71],"stock":7,"type":"single","category":"BODY CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":77,"name":"YM Tinted sunscreen","sku":"0258","price":[25.56],"stock":162,"type":"variable","category":"SUN CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":["light","deep"]},{"id":78,"name":"YM Tri-Phasic Revitalizing Nail and Cuticle Oil","sku":"5285000853367","price":[7.76],"stock":41,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":[]},{"id":79,"name":"YM Tunning oil carot","sku":"5285000854869","price":[21.52],"stock":64,"type":"single","category":"SUN CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":80,"name":"YM Tunning oil coconut","sku":"5285000854876","price":[21.52],"stock":61,"type":"single","category":"SUN CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":81,"name":"YM Wave of peace fragrance mist 250 ml","sku":"5285000850557","price":[14.71],"stock":28,"type":"single","category":"BODY CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]}];
+/* Variation codes: product SKU -> variation -> [code, priceTTC, stock].
+   In this ERP there is no separate barcode field: the variation code IS
+   what the printed barcode encodes (DALI = 13-digit EAN-style codes,
+   many YM = internal codes like YM87-69). The product SKU is the short
+   code (0278, YM01). Singles: code = product SKU. */
+var VAR_CODES = {"0277":{"BARE":["5280060119309",13.685,419],"COCOA":["5280060119347",13.685,393],"ROMANTIC ROSE":["5280060119330",13.685,415],"SOFT BROWN":["5280060119354",13.685,246],"NAKED":["5280060119323",13.685,417]},"0278":{"66ESPRESSO":["5280060140662",8.687,258],"22 SUNSET BEIGE":["5280060140228",8.687,224],"23 CASHMERE":["5280060140235",8.687,225],"17 SMOOTHIE":["5280060140174",8.687,240],"44 SEASHELL":["5280060140440",8.687,234],"24 MUSE":["5280060140242",8.687,228],"26 BLOSSOM":["5280060140266",8.687,230],"13 FLORAL":["5280060140136",8.687,240],"69 MOON RIVER":["5280060140693",8.687,237],"11 ROSEWOOD":["5280060140112",8.687,234],"33 RUBY":["5280060140334",8.687,263],"21 PETAL":["5280060140211",8.687,228],"20 ANGEL":["5280060140204",8.687,231],"25 SATIN":["5280060140259",8.687,230],"08 BALLERINA":["5280060140082",8.687,234],"27 ROMANTIC":["5280060140273",8.687,240],"67 EVERGREEN":["5280060140679",8.687,111],"39 OCEAN DRIVE":["5280060140396",8.687,153],"68 VELVET":["5280060140686",8.687,257],"01 MILKBATH":["5280060140013",8.687,264],"02 CREAM":["5280060140020",8.687,260],"04 MOONLIGHT":["5280060140044",8.687,251],"03 PEARL":["5280060140037",8.687,245],"07 FAIRY":["5280060140075",8.687,230],"05 DIAMOND":["5280060140051",8.687,234],"65 NAVY":["5280060140655",8.687,111],"53 TWILIGHT":["5280060140532",8.687,104],"60 BROWNIE":["5280060140600",8.687,257],"75 CHERRY PIE":["5280060140754",8.687,269],"74 DREAMY":["5280060140747",8.687,220],"70 JELLO":["5280060140709",8.687,267],"73 SLUSHIE":["5280060140730",8.687,239],"72 PINK LATTE":["5280060140723",8.687,239],"71 MOCHI":["5280060140716",8.687,240]},"0276":{"BOYFRIEND":["5280060120015",19.933,815],"HOT CHILLI":["5280060120039",19.933,470],"SUNDAY MORNING":["5280060120022",19.933,807],"MARSHMALLOW":["5280060120046",19.933,470]},"0244":{"PEACH SORBET":["5280060114052",15.98,932],"STRAWBERRY":["5280060114069",15.98,859],"COTTON CANDY":["5280060114076",15.98,799],"RASPBERRY JAM":["5280060114045",15.98,953],"VANILLA CAKE":["5280060114007",15.98,926],"CHERRY GLAZE":["5280060114014",15.98,754],"WATERMELON SUGAR":["5280060114021",15.98,822],"SALTED CARAMEL":["5280060114038",15.98,930],"PINKMERINGUE":["5280060114090",16.75,923]},"0260":{"SUNKISSED":["5280060114908",21.61,271],"SUN BEAM":["5280060114915",21.61,396]},"YM01":{"0 - Dark Black":["YM01-0",4.98,2],"1 - White Pearl":["YM01-1",4.98,0],"10 - Wild Blue Yonder Holo Effect":["YM01-10",4.98,0],"11 - Faded Blush":["YM01-11",4.98,0],"112 - Lapis Blue":["YM01-112",4.98,0],"123 - Pinkish Purple":["YM01-123",4.98,47],"129 - Languid Lavender":["YM01-129",4.98,20],"130 - Pale Pink":["YM01-130",4.98,0],"133 - Opera Mauve":["YM01-133",4.98,8],"136 - Brandy Rose":["YM01-136",4.98,53],"137 - Oslo Grey":["YM01-137",4.98,45],"138 - Limed Ash":["YM01-138",4.98,1],"139 - Sandstone":["YM01-139",4.98,99],"140 - Grape Purple":["YM01-140",4.98,58],"141 - Lavender Grey":["YM01-141",4.98,66],"142 - Carousel Pink":["YM01-142",4.98,1],"146 - Vanilla":["YM01-146",4.98,41],"147 - Grey Pink":["YM01-147",4.98,69],"148 - Pastel Purple":["YM01-148",4.98,53],"15 - Pinkish Grey":["YM01-15",4.98,0],"152 - Rose Lily":["YM01-152",4.98,109],"153 - Spun Pearl":["YM01-153",4.98,81],"154 - Blue Angel":["YM01-154",4.98,0],"157 - Wild Yellow":["YM01-157",4.98,3],"16 - Donkey Brown":["YM01-16",4.98,53],"165 - Pale Purple":["YM01-165",4.98,30],"166 - Faded Pink":["YM01-166",4.98,1],"169 - Fountain Blue":["YM01-169",4.98,22],"17 - Nobel":["YM01-17",4.98,0],"172 - Lavender Pink":["YM01-172",4.98,5],"20 - Tulip Pink":["YM01-20",4.98,36],"200 - Clear White Nail French":["YM01-200",4.98,179],"201 - Clear Pink":["YM01-201",4.98,210],"202 - Rosy Nude Nail French":["YM01-202",4.98,86],"22 - Pink Swan":["YM01-22",4.98,64],"24 - Blossom":["YM01-24",4.98,0],"25 - Light Mauve":["YM01-25",4.98,45],"26 - Ruddy Pink":["YM01-26",4.98,18],"27 - Velvet Maroon":["YM01-27",4.98,7],"28 - Cotton Seed":["YM01-28",4.98,26],"29 - Copper Rose":["YM01-29",4.98,65],"3 - Rose Pink Pearl":["YM01-3",4.98,0],"30 - Dark Chestnut":["YM01-30",4.98,46],"4 - Pink Pearl Holo Effect":["YM01-4",4.98,0],"400 - Black Matte":["YM01-400",4.98,4],"401 - Dark Navy Matte":["YM01-401",4.98,2],"402 - Blackberry Matte":["YM01-402",4.98,6],"403 - Red Wine Matte":["YM01-403",4.98,0],"42 - Brownish Purple":["YM01-42",4.98,47],"43 - Light Red":["YM01-43",4.98,45],"44 - Almond Frost":["YM01-44",4.98,152],"46 - Midnight Purple Holo Effect":["YM01-46",4.98,165],"47 - Marble Blue":["YM01-47",4.98,78],"48 - Mirage":["YM01-48",4.98,35],"49 - Seal Brown":["YM01-49",4.98,6],"5 - Fogy White Holo Effect":["YM01-5",4.98,0],"50 - Rangoon Green":["YM01-50",4.98,47],"500 - Thunder Black Glitter":["YM01-500",4.98,0],"501 - Silver Chalice Glitter":["YM01-501",4.98,73],"502 - Copper Rose Pink Glitter":["YM01-502",4.98,57],"503 - Earth Gold Glitter":["YM01-503",4.98,60],"57 - Red Strawberry":["YM01-57",4.98,258],"58 - Dark Red":["YM01-58",4.98,222],"6 - Cloudy Blue Holo Effect":["YM01-6",4.98,0],"61 - Tealish Blue":["YM01-61",4.98,14],"62 - Pinkish Purple":["YM01-62",4.98,55],"63 - Rosy Finch":["YM01-63",4.98,21],"64 - Liver Brown":["YM01-64",4.98,18],"65 - Natural Browny Grey":["YM01-65",4.98,53],"66 - Vampire Brown":["YM01-66",4.98,79],"68 - Royal Blue":["YM01-68",4.98,0],"69 - Pansy Purple":["YM01-69",4.98,29],"7 - Blue Purple Holo Effect":["YM01-7",4.98,9],"70 - Bordeaux":["YM01-70",4.98,1],"71 - Wine Berry":["YM01-71",4.98,26],"72 - Dark Bordeaux":["YM01-72",4.98,0],"74 - Dark White":["YM01-74",4.98,71],"77 - Light Bordeaux":["YM01-77",4.98,0],"78 - Bright Grey":["YM01-78",4.98,60],"79 - Blue Whale":["YM01-79",4.98,56],"8 - Coral Blue Holo Effect":["YM01-8",4.98,0],"80 - Falu Red Glitter":["YM01-80",4.98,0],"81 - Dark Tan Red Glitter":["YM01-81",4.98,0],"82 - Regal Blue Holo Effect":["YM01-82",4.98,11],"83 - Mineral Green Holo Effect":["YM01-83",4.98,52],"84 - Silver Chalice":["YM01-84",4.98,0],"85 - Gold Chalice":["YM01-85",4.98,0],"86 - Midnight Moss":["YM01-86",4.98,65],"87 - Mountain Mist":["YM01-87",4.98,106],"88 - Old Rose":["YM01-88",4.98,34],"9 - Pale Goldenrod Holo Effect":["YM01-9",4.98,5],"93 - Cornell Red":["YM01-93",4.98,8],"96 - Brick Red":["YM01-96",4.98,3],"98 - Neon Burnt Pink Fluorescent":["YM01-98",4.98,0],"100 - Neon Ruby Red Fluorescent":["YM01-100",4.98,72],"171 - Pink Rose":["YM01-171",4.98,0],"97 - Neon Pinkish Red Fluorescent":["YM01-97",4.98,104],"151 - Beauty Bush":["YM01-151",4.98,0],"161 - Salmon Pink":["YM01-161",4.98,0],"170":["YM01-170",4.98,122],"160 - Persian Pink":["YM01-160",4.98,0],"158 - Deep Peach":["YM01-158",4.98,5],"203 - Dust Storm Nail French":["YM01-203",4.98,0],"116":["YM01-116",4.98,10],"176 - Summer Green":["YM01-176",4.98,25],"177 - Blue Hosta":["YM01-177",4.98,6],"174 - Pink Flare Holo Effect":["YM01-174",4.98,0],"168 - Greyish Green":["YM01-168",4.98,10],"167 - Slime Green":["YM01-167",4.98,18],"173-CarouselPinkHoloEffect":["YM01-173",4.98,0],"175 - Beauty Bush":["YM01-175",4.98,8],"102 - Neon Cerise Pink Fluorescent":["YM01-102",4.98,101],"101 - Neon Brilliant Rose Fluorescent":["YM01-101",4.98,117],"106":["YM01-106",4.98,83],"115":["YM01-115",4.98,0],"155 - Shadow Green":["YM01-155",4.98,11],"156 - Neon Pink":["YM01-156",4.98,9],"150 - Nude Yellow":["YM01-150",4.98,0],"YMNailPolish35":["YM01-35",4.98,0],"YMNailPolish67":["YM01-67",4.98,0],"YMNailPolish159":["YM01-159",4.98,9],"YMNailPolish162":["YM01-162",4.98,7],"YMNailPolish163":["YM01-163",4.98,19],"YMNailPolish164":["YM01-164",4.98,7],"YMNailPolish23":["YM01-23",4.98,0],"YMNailPolish52":["YM01-52",4.98,1]},"YM87":{"67 - Light Ivory":["YM87-67",17.2,0],"68 - Ivory":["YM87-68",17.2,143],"69 - Soft Beige":["YM87-69",17.2,204],"70 - Light Beige":["YM87-70",17.2,118],"71 - Classic Beige":["YM87-71",17.2,130],"72 - Sable":["YM87-72",17.2,75],"73 - Light Brown":["YM87-73",17.2,86]},"YMBC":{"75ML":["YM57-BC",20.55,38],"13 ML":["YM75-BC",7.76,256]},"YM74":{"1 - Dark Salmon":["YM74-1",17.83,55],"10 - Rosy Pink":["YM74-10",17.83,11],"17 - Coral Pink":["YM74-17",17.83,28],"19 - Dark Peach":["YM74-19",17.83,21],"2 - Peach":["YM74-2",17.83,53],"22 - Pinkish Tan":["YM74-22",17.83,23],"27 - Pinkish Brown":["YM74-27",17.83,59],"30 - Rose":["YM74-30",32.17,0],"33 - Dusty Pink":["YM74-33",17.83,0]},"YM12":{"10 - Brown Rust":["YM12-10",13.17,9],"11 - Light Brownish":["YM12-11",13.17,43],"14 - Peachy":["YM12-14",13.17,0],"15 - Pinkish":["YM12-15",13.17,154]},"YM11":{"90 - Brownish Bear":["YM11-90",13.91,54],"91 - Dusky Rose Pink":["YM11-91",13.91,56],"92 - Peach":["YM11-92",13.91,226],"93 - Orange Salmon":["YM11-93",13.91,127],"94 - Light Brown":["YM11-94",13.91,75]},"YM79":{"30 - Light Bronze Brown":["YM79-30",16.46,14],"31 - Medium Bronze Brown":["YM79-31",16.46,17],"32 - Deep Bronze Brown":["YM79-32",16.46,6]},"YM08":{"50 - Porcelain":["YM08-50",10.95,0],"51 - Classic Ivory":["YM08-51",10.95,0],"52 - Natural Ivory":["YM08-52",10.95,1],"53 - Warm Nude":["YM08-53",10.95,42],"54 - Natural Beige":["YM08-54",10.95,0],"55 - Light Beige":["YM08-55",10.95,0]},"0259":{"light ref 60":["5285000854890",21.59,33],"medium 61":["5285000855019",21.59,0],"deep 62":["5285000855026",21.59,0]},"YM14":{"1 - Honey":["YM14-1",8.0,0],"2 - Nude":["YM14-2",8.0,0],"3 - Medium":["YM14-3",8.0,0],"4 - Brown":["YM14-4",8.0,0]},"YM91":{"800 - Light Beige":["YM91-800",10.95,0],"801 - Natural Beige":["YM91-801",10.95,0],"802 - Natural Brown":["YM91-802",10.95,1],"803 - Deep Brown":["YM91-803",10.95,12]},"YMCT":{"75ML":["YM57-CT",20.55,38],"13 ML":["YM75-CT",7.76,22]},"YM69":{"black":["YM69-BLACK",9.81,0],"brown":["YM69-BROWN",9.81,406]},"YM78":{"1- Brown":["YM78-1",11.29,1],"2 - Light Brown":["YM78-2",11.29,41],"3 - Deep Brown":["YM78-3",11.29,163],"4 - Natural Brown":["YM78-4",11.29,7]},"0223":{"50 - Navy":["YM22-50",7.88,0],"green":["YM22-51",7.88,0],"blue":["YM22-52",7.88,90],"53 - Light Blue":["YM22-53",7.88,0],"Grey":["YM22-54",7.88,4],"55 - Light Green":["YM22-55",7.88,0],"Silver":["YM22-56",7.88,31],"58 - Pinkish Purple":["YM22-58",7.88,0],"59 - Purple":["YM22-59",7.88,0],"black":["YM22-Black",7.88,0],"Brown":["YM22-Brown",7.88,195],"Gold":["YM22-Gold",7.88,0],"White":["YM22-White",7.88,0]},"0274":{"Volcano":["YM115-VOLCANO",31.238,34],"Umber":["YM115-UMBER",31.238,35],"Frosting":["YM115-FROSTING",31.238,8]},"YM55":{"200 - Dark Blue":["YM55-200",7.88,72],"201 - Ocean Blue":["YM55-201",7.88,217],"202 - Greyish Green":["YM55-202",7.88,122],"203 - Browny Bordeaux":["YM55-203",7.88,0],"204 - Light Brown":["YM55-204",7.88,0],"205 - Gold Rose":["YM55-205",7.88,0],"206 - White":["YM55-206",7.88,0],"207 - Shimmer Gold":["YM55-207",7.88,23],"208 - Bronze Gold":["YM55-208",7.88,1],"210 - Green":["YM55-210",7.88,0],"211 - Pistache":["YM55-211",7.88,43],"212 - Aqua Blue":["YM55-212",7.88,48],"213 - Pink":["YM55-213",7.88,0],"Black":["YM55-BLACK",7.88,0],"Black Glitter":["YM55-BLACKG",7.88,0],"Brown":["YM55-BROWN",7.88,69]},"YM36":{"10- smokey":["YM36-1",9.81,26],"11- Nude":["YM36-2",9.81,113],"12- Pinky":["YM36-3",9.81,139],"13- Peachy":["YM36-4",9.81,124]},"YM80":{"40 - Luminous White":["YM80-40",17.2,0],"41 - Luminous Gold":["YM80-41",17.2,0],"42 - Luminous Pink":["YM80-42",17.2,2]},"YM117":{"20-PINKNUDE":["YM117-20",16.26,196],"21-BEIGENUDE":["YM117-21",16.26,78],"22-PINK":["YM117-22",16.26,74],"23-BORDEAU":["YM117-23",16.26,24]},"YM22":{"1-BeigeRosee":["YM22-1",7.6,0],"10 - Brownish Gold":["YM22-10",7.6,0],"11 - Brownish Pink":["YM22-11",7.6,0],"13 - Pale Red":["YM22-13",7.6,0],"14 - Brown Rust":["YM22-14",7.6,0],"16 - Tulip Pink":["YM22-16",7.6,0],"17 - Terra Cotta":["YM22-17",7.6,0],"18 - Salmon Pink":["YM22-18",7.6,0],"19 - Orangy Red":["YM22-19",7.6,319],"2 - Deep Beige Rosee":["YM22-2",7.6,0],"20 - Deep Chestnut":["YM22-20",7.6,0],"21 - Reddish Orange":["YM22-21",7.6,0],"22 - Cocoa":["YM22-22",7.6,0],"23 - Mocha":["YM22-23",7.6,899],"24 - Burning Sand":["YM22-24",7.6,0],"25 - Clay Brown":["YM22-25",7.6,0],"26 - Apple Blossom":["YM22-26",7.6,0],"27 - Smoky Topaz":["YM22-27",7.6,0],"29 - Dark Rose":["YM22-29",7.6,0],"30 - Cherry":["YM22-30",7.6,0],"31 - Turkish Rose":["YM22-31",7.6,0],"32 - Solid PInk":["YM22-32",7.6,0],"33 - Lotus":["YM22-33",7.6,0],"34 - Dark Coral":["YM22-34",7.88,208],"35 - Rose Vale":["YM22-35",7.6,20],"36 - Brick Rose":["YM22-36",7.6,0],"37 - Purple":["YM22-37",7.6,0],"38 - Mandy":["YM22-38",7.6,0],"39 - Watermelon Pink":["YM22-39",7.6,0],"40 - Warm Pink":["YM22-40",7.6,0],"41 - Rose Gold":["YM22-41",7.6,0],"42 - Light Carmine PInk":["YM22-42",7.6,0],"43 - Dusky Rose":["YM22-43",7.6,0],"44 - Reddish":["YM22-44",7.6,0],"45 - Tulip Terra Cotta":["YM22-45",7.6,0],"46 - Dusky Beige Rose":["YM22-46",7.6,0],"47 - Coral Beige Rosee":["YM22-47",7.6,0],"6 - Bordeaux":["YM22-6",7.6,0],"7 - Cranberry":["YM22-7",7.6,0],"8 - Dusty Rose":["YM22-8",7.6,0],"9 - Dark Pink":["YM22-9",7.6,3],"YMLipLinerPencil-03":["YM22-3",7.88,18],"48":["YM22-48",7.6,279],"5":["YM 22-5",7.6,261],"4":["YM 22-4",7.6,279]},"0243":{"VANILLA":["5285000855101",16.26,0],"CUPCAKE":["5285000855118",16.26,0],"PEACH":["5285000855095",16.26,0],"CHERRY":["5285000855088",16.26,0]},"YM02-2":{"200-RoseVale":["YM02-200",10.45,45],"201 - Dark Mauve":["YM02-201",10.45,36],"202 - Apple Blossom":["YM02-202",10.45,16],"203 - Solid Pink":["YM02-203",10.45,3],"204 - Deep Coffee":["YM02-204",10.45,38],"205 - Boysenberry":["YM02-205",10.45,0],"206 - Red":["YM02-206",10.45,27],"207 - Bordeaux":["YM02-207",10.45,39],"208 - Beige Rosee":["YM02-208",10.45,6],"209 - Light Beige Rosee":["YM02-209",10.45,104],"210 - Dusky Beige Rosee":["YM02-210",10.45,69],"211 - Coral Beige Rosee":["YM02-211",10.45,37],"212 - Mauve":["YM02-212",10.45,84],"213 - Purple Brown":["YM02-213",10.45,78]},"YM02":{"1 - Pale Brown":["YM02-1",10.45,31],"101 - Sepia Skin":["YM02-101",10.45,94],"103-PottersClay":["YM02-103",10.45,0],"105-LightBeigeRosee":["YM02-105",10.45,0],"108-AppleRose":["YM02-108",10.45,74],"11-MuleFawn":["YM02-11",10.45,3],"112-LightBrownish":["YM02-112",10.45,35],"114-SanguineBrown":["YM02-114",10.45,36],"115-BeigeRosee":["YM02-115",10.45,0],"19-PansyPurple":["YM02-19",10.45,0],"20-DarkTerraCotta":["YM02-20",10.45,0],"21-DarkRose":["YM02-21",10.45,0],"24-RaspberryRose":["YM02-24",10.45,0],"26-DeepRose":["YM02-26",10.45,0],"28-RosyBrown":["YM02-28",10.45,0],"32-DarkRose":["YM02-32",10.45,135],"34-Clay":["YM02-34",10.45,19],"36-Ironstone":["YM02-36",10.45,137],"4-Pinkish":["YM02-4",10.45,0],"40-TulipPink":["YM02-40",10.45,45],"41-DustyRose":["YM02-41",10.45,39],"42-SmokyTopaz":["YM02-42",10.45,0],"43-PaleCarmine":["YM02-43",10.45,0],"58-Red":["YM02-58",10.45,8],"71-LightBordeaux":["YM02-71",10.45,0],"72-Bordeaux":["YM02-72",10.45,0],"89-FrenchRose":["YM02-89",10.45,0]},"YM82":{"10 - Medium":["YM82-10",13.39,254],"11 - Nude":["YM82-11",13.39,272],"12 - Sand":["YM82-12",13.39,131],"9 - Light":["YM82-9",13.39,260]},"YM81":{"49 - Soft Beige":["YM81-49",25.18,0],"50 - Light Beige":["YM81-50",25.18,0],"51 - Beige":["YM81-51",25.18,7],"52 - Buff Beige":["YM81-52",25.18,38],"53 - Warm Beige":["YM81-53",25.18,33]},"YM94":{"80 - Silver Chalice":["YM94-80",13.91,207],"81 - Rose Gold":["YM94-81",13.91,169],"82 - Rodeo Gold":["YM94-82",13.91,185],"83 - Champagne":["YM94-83",13.91,187]},"YM83":{"1-BeigeRosee":["YM83-1",13.91,10],"10 - Rose Taupe":["YM83-10",13.91,72],"11 - Light Marron":["YM83-11",13.91,205],"12 - Rose Vale":["YM83-12",13.91,164],"2 - Dusky Rose":["YM83-2",13.91,157],"4 - Raspberry Glace":["YM83-4",13.91,76],"5 - Dark Mauve":["YM83-5",13.91,53],"6 - Dark Raspberry":["YM83-6",13.91,56],"7 - Deep Red":["YM83-7",13.91,94],"8 - Bordeaux":["YM83-8",13.91,26],"9 - Brown Rosee":["YM83-9",13.91,80],"14":["YM83-14",13.91,266],"15":["YM83-15",13.91,152]},"0272":{"1-BANANA":["02721",20.66,29],"2-PINK":["02722",20.66,12],"3-NUDE":["02723",20.66,58]},"YM92":{"NUDE":["YM92-NUDE",28.21,89],"WILD":["YM92-WILD",28.21,130]},"YMH":{"75ML":["YM57-H",24.46,39],"13 ML":["YM75-H",7.76,141]},"YMSV":{"75ML":["YM57-SV",20.55,1],"13 ML":["YM75-SV",7.76,114]},"YM56":{"BLACK":["YM56-BLACK",13.3,0],"BROWN":["YM56-BROWN",13.3,65]},"YM54":{"1 - Porcelain":["YM54-1",16.46,0],"2 - Classic Ivory":["YM54-2",16.46,0],"3 - Warm Nude":["YM54-3",16.46,24],"4 - Nude":["YM54-4",16.46,45]},"0258":{"light":["5285000854128",25.56,142],"deep":["5285000854951",25.56,20]}};
 var DEFAULT_SETTINGS = {
   companyName: "AL ARZ Distribution",
   legalName: "Ste AL ARZ Distribution, SARL",
@@ -642,19 +676,19 @@ var DEFAULT_SETTINGS = {
 var STR = {
 ar:{newQuote:"عرض سعر جديد",newQuote2:"+ عرض جديد",quotes:"العروض المحفوظة",settings:"إعدادات الشركة",
 deviceNote:"العروض والعملاء والباركودات المربوطة تتحفظ على الجهاز ده بس.",
-heroA:"عروض أسعار",heroB:"بالباركود أو البحث أو الاختيار — والعرض النهائي Devis فرنساوي أنيق جاهز للطباعة.",
+heroA:"عروض أسعار",heroB:"بالباركود أو SKU أو البحث أو الاختيار — والعرض النهائي Devis فرنساوي أنيق جاهز للطباعة.",
 client:"بيانات العميل",clientSub:"تظهر في العرض الفرنساوي زي ما تكتبها.",savedClients:"عميل محفوظ",chooseClient:"اختر عميلًا محفوظًا…",saveClient:"حفظ العميل",clientSaved:"اتحفظ العميل",
 clientName:"اسم العميل / الشركة",contact:"الشخص المسؤول",phone:"الهاتف",email:"البريد الإلكتروني",address:"العنوان",matricule:"الرقم الجبائي (Matricule fiscal)",notes:"ملاحظات",
 meta:"بيانات العرض",metaSub:"الرقم والتاريخ والصلاحية وشروط العرض.",number:"رقم العرض",date:"التاريخ",validity:"الصلاحية (يوم)",status:"الحالة",draft:"مسودة",sent:"مُرسل",accepted:"مقبول",
 paymentTerms:"شروط الدفع (بالفرنسية)",deliveryTerms:"شروط التسليم (بالفرنسية)",quoteNotes:"ملاحظات على العرض (بالفرنسية)",
-addProducts:"إضافة المنتجات",addSub:"امسح الباركود، أو ابحث، أو اختر بالصنف والماركة والصنف الفرعي.",
-barcode:"الباركود",barcodeHint:"امسح أو اكتب الباركود ثم Enter",searchLab:"بحث",searchPh:"ابحث بالاسم، الباركود، الماركة، الصنف أو الدرجة…",
+addProducts:"إضافة المنتجات",addSub:"امسح باركود الدرجة، أو اكتب SKU، أو ابحث، أو اختر بالصنف والماركة والصنف الفرعي.",
+barcode:"الباركود",barcodeHint:"امسح أو اكتب باركود الدرجة ثم Enter",skuLab:"SKU",skuHint:"اكتب SKU المنتج أو كود الدرجة ثم Enter",identLab:"المعرّف",identBarcode:"باركود",identSku:"SKU",identNote:"اللي يظهر في عمود Référence في العرض الفرنساوي — وخانة الإضافة تقبل الباركود والـSKU في الحالتين.",varCodes:"كود درجة",searchLab:"بحث",searchPh:"ابحث بالاسم، SKU، باركود الدرجة، الماركة، الصنف أو الدرجة…",
 category:"الصنف",subcategory:"الصنف الفرعي",brand:"الماركة",type:"النوع",all:"الكل",single:"فردي",variable:"بدرجات / أنواع",
 inStockOnly:"المتوفر فقط",clearFilters:"مسح الفلاتر",results:"منتج",catalog:"منتج في الكتالوج",noResults:"لا توجد منتجات مطابقة — جرّب تخفيف الفلاتر.",
 add:"إضافة",chooseVar:"اختر الدرجة",addSelected:"إضافة المحدد",stock:"المخزون",shades:"درجة",edit:"تعديل",
 lines:"بنود العرض",linesSubTtc:"الكمية والسعر والخصم لكل سطر — السعر TTC شامل الضريبة وقابل للتعديل، بدون إضافة ضريبة.",linesSubHt:"الكمية والسعر والخصم لكل سطر — السعر HT وقابل للتعديل.",product:"المنتج",qty:"الكمية",
 unitPrice:"سعر الوحدة TTC",unitPriceHt:"سعر الوحدة HT",discount:"خصم %",lineTotal:"المجموع",remove:"حذف",
-emptyLines:"لم تُضف منتجات بعد — امسح باركود أو ابحث أو اختر من القائمة.",
+emptyLines:"لم تُضف منتجات بعد — امسح باركود أو اكتب SKU أو ابحث أو اختر من القائمة.",
 rangePrice:"سعر متغيّر حسب الدرجة — عدّله عند الحاجة",overStock:"الكمية أكبر من المخزون",outOfStock:"المخزون صفر",
 totals:"المجاميع",totalsSubTtc:"الأسعار TTC شاملة الضريبة — لا تُضاف ضريبة أخرى.",totalsSubHtTva:"الأسعار HT، وتُضاف TVA 19% بعد الخصومات.",totalsSubHtNo:"الأسعار HT، ولا تُضاف ضريبة.",
 priceBasis:"نوع السعر",priceTtcOpt:"السعر TTC",priceHtOpt:"السعر HT",addTvaQ:"إضافة ضريبة TVA 19%؟",yes:"نعم",no:"لا",
@@ -674,9 +708,9 @@ saveSettings:"حفظ الإعدادات",settingsSaved:"اتحفظت الإعد�
 importTitle:"تحديث المنتجات من السيستم",importHint:"استورد تصدير Excel أو CSV أو JSON من Vowalaa لتحديث الأسعار والمخزون دون فقدان الباركودات المحفوظة أو العملاء أو العروض.",
 importBtn:"استيراد ملف",imported:"تم الاستيراد",importFail:"معرفتش أقرأ الملف ده — جرّب تصدير Excel أو CSV من السيستم.",
 resetProducts:"استرجاع كتالوج السيستم الأصلي (81 منتج)",productsReset:"رجع الكتالوج الأصلي",
-learnedBarcodes:"باركودات محفوظة",learnedSub:"باركودات الدرجات اللي ربطتها بنفسك — النظام يفتكرها على الجهاز ده.",
+learnedBarcodes:"باركودات محفوظة",learnedSub:"أكواد إضافية ربطتها بنفسك لأصناف مش في الكتالوج — درجات الكتالوج الـ411 معروفة أصلًا على أي جهاز، ودول بيتحفظوا على الجهاز ده بس.",
 learnedEmpty:"لا توجد باركودات مربوطة بعد.",forget:"نسيان",
-unknownBarcode:"باركود غير معروف",unknownHint:"اربطه بمنتج ودرجة، وسيتذكّره النظام دائمًا.",assign:"ربط وحفظ",
+unknownBarcode:"باركود / SKU غير معروف",unknownHint:"اربطه بمنتج ودرجة، وسيتذكّره النظام دائمًا.",assign:"ربط وحفظ",
 chooseVariation:"اختر الدرجة / النوع",searchVariation:"ابحث في الدرجات…",addAllVariations:"إضافة كل الدرجات",
 added:"أُضيف",incremented:"زادت الكمية",assigned:"اتربط الباركود واتضاف المنتج",
 editProduct:"تعديل المنتج",sku:"الباركود / SKU",priceTtc:"السعر TTC (DT)",saveProduct:"حفظ المنتج",productSaved:"اتحفظ المنتج",
@@ -685,19 +719,19 @@ newStarted:"عرض جديد جاهز",opened:"اتفتح العرض",duplicated:
 queueNote:"منتج من المحدد — اختر درجته"},
 fr:{newQuote:"Nouveau devis",newQuote2:"+ Nouveau devis",quotes:"Devis enregistrés",settings:"Paramètres société",
 deviceNote:"Devis, clients et codes mémorisés sont enregistrés sur cet appareil uniquement.",
-heroA:"Devis",heroB:"Par code-barres, recherche ou sélection — le document final est un devis français élégant, prêt à imprimer.",
+heroA:"Devis",heroB:"Par code-barres, SKU, recherche ou sélection — le document final est un devis français élégant, prêt à imprimer.",
 client:"Client",clientSub:"Ces informations apparaissent sur le devis telles quelles.",savedClients:"Client enregistré",chooseClient:"Choisir un client…",saveClient:"Enregistrer le client",clientSaved:"Client enregistré",
 clientName:"Nom du client / société",contact:"Personne de contact",phone:"Téléphone",email:"E-mail",address:"Adresse",matricule:"Matricule fiscal",notes:"Notes",
 meta:"Informations du devis",metaSub:"Numéro, date, validité et conditions.",number:"N° du devis",date:"Date",validity:"Validité (jours)",status:"Statut",draft:"Brouillon",sent:"Envoyé",accepted:"Accepté",
 paymentTerms:"Conditions de paiement",deliveryTerms:"Conditions de livraison",quoteNotes:"Notes sur le devis",
-addProducts:"Ajouter des produits",addSub:"Scannez le code-barres, recherchez, ou choisissez par catégorie, marque et sous-catégorie.",
-barcode:"Code-barres",barcodeHint:"Scannez ou saisissez puis Entrée",searchLab:"Recherche",searchPh:"Rechercher par nom, code, marque, catégorie ou teinte…",
+addProducts:"Ajouter des produits",addSub:"Scannez le code de la teinte, saisissez le SKU, recherchez, ou choisissez par catégorie, marque et sous-catégorie.",
+barcode:"Code-barres",barcodeHint:"Scannez ou saisissez le code de la teinte puis Entrée",skuLab:"SKU",skuHint:"Saisissez le SKU du produit ou le code de la teinte puis Entrée",identLab:"Identifiant",identBarcode:"Code-barres",identSku:"SKU",identNote:"Affiché dans la colonne Référence du devis ; le champ d'ajout accepte code-barres et SKU dans les deux modes.",varCodes:"codes de teintes",searchLab:"Recherche",searchPh:"Rechercher par nom, SKU, code de teinte, marque, catégorie ou teinte…",
 category:"Catégorie",subcategory:"Sous-catégorie",brand:"Marque",type:"Type",all:"Tous",single:"Simple",variable:"À variantes",
 inStockOnly:"En stock seulement",clearFilters:"Effacer les filtres",results:"produits",catalog:"produits au catalogue",noResults:"Aucun produit — allégez les filtres.",
 add:"Ajouter",chooseVar:"Choisir la teinte",addSelected:"Ajouter la sélection",stock:"Stock",shades:"teintes",edit:"Modifier",
 lines:"Lignes du devis",linesSubTtc:"Quantité, prix et remise par ligne — prix TTC modifiable, sans ajout de taxe.",linesSubHt:"Quantité, prix et remise par ligne — prix HT modifiable.",product:"Produit",qty:"Qté",
 unitPrice:"P.U. TTC",unitPriceHt:"P.U. HT",discount:"Remise %",lineTotal:"Total",remove:"Retirer",
-emptyLines:"Aucun produit — scannez un code-barres, recherchez ou choisissez dans la liste.",
+emptyLines:"Aucun produit — scannez un code-barres, saisissez un SKU, recherchez ou choisissez dans la liste.",
 rangePrice:"Prix variable selon la teinte — ajustez si besoin",overStock:"Quantité supérieure au stock",outOfStock:"Stock épuisé",
 totals:"Totaux",totalsSubTtc:"Prix TTC, taxes comprises — aucune taxe ajoutée.",totalsSubHtTva:"Prix HT ; TVA 19 % ajoutée après remises.",totalsSubHtNo:"Prix HT, sans ajout de TVA.",
 priceBasis:"Type de prix",priceTtcOpt:"Prix TTC",priceHtOpt:"Prix HT",addTvaQ:"Ajouter la TVA 19 % ?",yes:"Oui",no:"Non",
@@ -717,9 +751,9 @@ saveSettings:"Enregistrer les paramètres",settingsSaved:"Paramètres enregistr�
 importTitle:"Mettre à jour les produits",importHint:"Importez l'export Excel, CSV ou JSON de Vowalaa pour actualiser prix et stock sans perdre les codes mémorisés, clients ni devis.",
 importBtn:"Importer un fichier",imported:"Import terminé",importFail:"Fichier illisible — essayez l'export Excel ou CSV du système.",
 resetProducts:"Restaurer le catalogue d'origine (81 produits)",productsReset:"Catalogue d'origine restauré",
-learnedBarcodes:"Codes mémorisés",learnedSub:"Codes de teintes associés par vous — mémorisés sur cet appareil.",
+learnedBarcodes:"Codes mémorisés",learnedSub:"Codes supplémentaires associés par vous pour des articles hors catalogue — les 411 teintes du catalogue sont déjà connues sur tout appareil ; ceux-ci restent sur cet appareil.",
 learnedEmpty:"Aucun code associé pour le moment.",forget:"Oublier",
-unknownBarcode:"Code-barres inconnu",unknownHint:"Associez-le à un produit et une teinte ; le système s'en souviendra.",assign:"Associer et mémoriser",
+unknownBarcode:"Code-barres / SKU inconnu",unknownHint:"Associez-le à un produit et une teinte ; le système s'en souviendra.",assign:"Associer et mémoriser",
 chooseVariation:"Choisir la teinte / variante",searchVariation:"Rechercher une teinte…",addAllVariations:"Ajouter toutes les teintes",
 added:"Ajouté",incremented:"Quantité augmentée",assigned:"Code associé et produit ajouté",
 editProduct:"Modifier le produit",sku:"Code-barres / SKU",priceTtc:"Prix TTC (DT)",saveProduct:"Enregistrer",productSaved:"Produit enregistré",
@@ -763,6 +797,7 @@ function loadStore(){
  try{store=JSON.parse(localStorage.getItem(LS_KEY)||"null")}catch(e){store=null}
  if(!store||typeof store!=="object")store={};
  store.lang=store.lang==="fr"?"fr":"ar";
+ store.identMode=store.identMode==="sku"?"sku":"barcode";
  store.products=Array.isArray(store.products)&&store.products.length?store.products:JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
  store.clients=Array.isArray(store.clients)?store.clients:[];
  store.quotations=Array.isArray(store.quotations)?store.quotations:[];
@@ -785,13 +820,15 @@ function blankQuote(){
  var s=store.settings;
  return{id:"",number:nextNumber(),status:"draft",client:blankClient(),
   meta:{date:todayIso(),validityDays:+s.validityDays||30,globalDiscountType:"percent",globalDiscount:0,
-   priceBasis:"ttc",addTva:true,paymentTerms:s.paymentTerms||"",deliveryTerms:s.deliveryTerms||"",notes:""},
+   priceBasis:"ttc",addTva:true,identMode:store.identMode==="sku"?"sku":"barcode",paymentTerms:s.paymentTerms||"",deliveryTerms:s.deliveryTerms||"",notes:""},
   lines:[]};
 }
 function normalizeMeta(q){
  q.meta=q.meta||{};
  if(q.meta.priceBasis!=="ht")q.meta.priceBasis="ttc";
  if(typeof q.meta.addTva!=="boolean")q.meta.addTva=true;
+ if(q.meta.identMode!=="sku"&&q.meta.identMode!=="barcode")
+  q.meta.identMode=store.identMode==="sku"?"sku":"barcode";
  delete q.meta.showTva;
  return q;
 }
@@ -808,6 +845,59 @@ function addsTva(){return isHt()&&cur.meta.addTva!==false}
 function catalogPrice(p){var v=priceOf(p);return isHt()?round3(v/(1+TVA_RATE)):v}
 function catalogRange(p){var r=priceRange(p);if(!r)return null;
  return isHt()?[round3(r[0]/(1+TVA_RATE)),round3(r[1]/(1+TVA_RATE))]:r}
+
+/* ---------- variation codes + barcode/SKU identifier choice ---------- */
+function codeNorm(s){return String(s==null?"":s).trim().toUpperCase()}
+var DEFAULT_SKU_BY_ID={},DEFAULT_ID_BY_SKU={},CODE_INDEX={};
+DEFAULT_PRODUCTS.forEach(function(p){DEFAULT_SKU_BY_ID[p.id]=p.sku;DEFAULT_ID_BY_SKU[p.sku]=p.id});
+Object.keys(VAR_CODES).forEach(function(sku){
+ Object.keys(VAR_CODES[sku]).forEach(function(variation){
+  CODE_INDEX[codeNorm(VAR_CODES[sku][variation][0])]=
+   {productSku:sku,productId:DEFAULT_ID_BY_SKU[sku],variation:variation};
+ });
+});
+function varInfoFor(sku,id,variation){
+ if(!variation)return null;
+ var keys=[String(sku||"").trim(),DEFAULT_SKU_BY_ID[id]||""];
+ for(var i=0;i<keys.length;i++){
+  var byVar=keys[i]&&VAR_CODES[keys[i]];
+  var a=byVar&&byVar[variation];
+  if(a)return{code:a[0],priceTTC:a[1],stock:a[2]};
+ }
+ return null;
+}
+function varInfo(p,variation){return p?varInfoFor(p.sku,p.id,variation):null}
+function variationCodesText(p){
+ var byVar=VAR_CODES[String(p.sku||"").trim()]||VAR_CODES[DEFAULT_SKU_BY_ID[p.id]||""]||{};
+ return Object.keys(byVar).map(function(v){return byVar[v][0]}).join(" ");
+}
+function identMode(){return cur.meta&&cur.meta.identMode==="sku"?"sku":"barcode"}
+function lineRef(l){
+ if(identMode()==="sku")return l.sku||"";
+ if(l.code)return l.code;
+ var info=varInfoFor(l.sku,l.productId,l.variation);
+ return info?info.code:(l.sku||"");
+}
+function updateIdentUI(){
+ var mode=identMode();
+ document.querySelectorAll("[data-ident]").forEach(function(b){
+  var on=b.getAttribute("data-ident")===mode;
+  b.classList.toggle("on",on);
+  b.setAttribute("aria-pressed",on?"true":"false");
+ });
+ var lab=$("barcodeLab"),hint=$("barcodeHintEl"),inp=$("barcodeInp");
+ if(lab)lab.textContent=t(mode==="sku"?"skuLab":"barcode");
+ if(hint)hint.textContent=t(mode==="sku"?"skuHint":"barcodeHint");
+ if(inp){
+  inp.placeholder=mode==="sku"?"0278":"5280060140266";
+  if(lab)inp.setAttribute("aria-label",lab.textContent);
+ }
+}
+function setIdentMode(mode){
+ mode=mode==="sku"?"sku":"barcode";
+ cur.meta.identMode=mode;store.identMode=mode;
+ persistDraft();updateIdentUI();renderProducts();renderLines();renderDevis();
+}
 function computeTotals(){
  var sub=round3(cur.lines.reduce(function(s,l){return s+l.qty*l.unitPrice*(1-(l.discount||0)/100)},0));
  var gd=round3(cur.meta.globalDiscountType==="percent"?sub*Math.min(+cur.meta.globalDiscount||0,100)/100:Math.min(+cur.meta.globalDiscount||0,sub));
@@ -879,7 +969,7 @@ function applyLang(){
  $("assignVar").setAttribute("aria-label",t("chooseVariation")+" — "+t("assign"));
  $("varSearch").setAttribute("aria-label",t("searchVariation"));
  $("searchInp").placeholder=t("searchPh");
- $("barcodeInp").placeholder="5280060149481";
+ updateIdentUI();
  $("quoteSearch").placeholder=t("searchQuotes");
  $("varSearch").placeholder=t("searchVariation");
  $("assignSearch").placeholder=t("searchPh");
@@ -911,7 +1001,7 @@ function syncInputs(){
  $("metaStatus").value=cur.status||"draft";
  $("gdValue").value=cur.meta.globalDiscount||0;
  $("gdType").value=cur.meta.globalDiscountType||"percent";
- updateBasisUI();
+ updateBasisUI();updateIdentUI();
 }
 document.querySelectorAll("[data-bind]").forEach(function(el){
  el.addEventListener("input",function(){
@@ -930,6 +1020,9 @@ document.querySelectorAll("[data-basis]").forEach(function(b){
 });
 document.querySelectorAll("[data-addtva]").forEach(function(b){
  b.addEventListener("click",function(){setAddTva(b.getAttribute("data-addtva")==="yes")});
+});
+document.querySelectorAll("[data-ident]").forEach(function(b){
+ b.addEventListener("click",function(){setIdentMode(b.getAttribute("data-ident"))});
 });
 
 function renderClientSelect(){
@@ -979,7 +1072,7 @@ function filteredProducts(){
   if(type&&p.type!==type)return false;
   if(stockOnly&&!(p.stock>0))return false;
   if(q){
-   var hay=(p.name+" "+p.sku+" "+p.brand+" "+p.category+" "+p.subcategory+" "+(p.variations||[]).join(" ")).toLowerCase();
+   var hay=(p.name+" "+p.sku+" "+p.brand+" "+p.category+" "+p.subcategory+" "+(p.variations||[]).join(" ")+" "+variationCodesText(p)).toLowerCase();
    if(q.split(/\s+/).some(function(w){return hay.indexOf(w)<0}))return false;
   }
   return true;
@@ -999,13 +1092,18 @@ function renderProducts(){
   var range=catalogRange(p),sel=selected.has(String(p.id));
   var basisLab=isHt()?" HT":" TTC";
   var priceTxt=(range?fmt(range[0])+" – "+fmtDt(range[1]):fmtDt(catalogPrice(p)))+basisLab;
+  var identHtml=identMode()==="sku"
+   ?'<span class="num">'+esc(p.sku||"")+"</span>"
+   :((p.variations||[]).length
+     ?'<span class="num">'+p.variations.length+"</span> "+esc(t("varCodes"))
+     :'<span class="num">'+esc(p.sku||"")+"</span>");
   return'<div class="prod'+(sel?" sel":"")+'">'+
    '<div class="top"><input type="checkbox" data-sel="'+esc(p.id)+'" '+(sel?"checked":"")+' aria-label="'+esc(p.name)+'">'+
    '<div style="flex:1"><div class="brand">'+esc(p.brand||"")+'</div><div class="name">'+esc(p.name)+"</div></div>"+
    '<button type="button" class="icon-btn" data-edit="'+esc(p.id)+'" title="'+esc(t("edit"))+'" aria-label="'+esc(t("edit"))+'">'+
    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button></div>'+
-   '<div class="meta"><span class="num">'+esc(p.sku||"")+"</span> · "+esc(p.category)+(p.subcategory?" — "+esc(p.subcategory):"")+
-   ((p.variations||[]).length?' · <span class="num">'+p.variations.length+"</span> "+esc(t("shades")):"")+
+   '<div class="meta">'+identHtml+" · "+esc(p.category)+(p.subcategory?" — "+esc(p.subcategory):"")+
+   ((p.variations||[]).length&&identMode()==="sku"?' · <span class="num">'+p.variations.length+"</span> "+esc(t("shades")):"")+
    "<br>"+stockHtml(p)+"</div>"+
    '<div class="foot"><span class="price num">'+priceTxt+'</span>'+
    '<button type="button" class="btn sm" data-add="'+esc(p.id)+'">'+esc((p.variations||[]).length?t("chooseVar"):t("add"))+"</button></div></div>";
@@ -1046,35 +1144,69 @@ $("btnAddSelected").addEventListener("click",function(){
 });
 
 /* ---------- adding lines ---------- */
-function addLine(p,variation,silent){
+function addLine(p,variation,silent,opts){
+ opts=opts||{};
+ var info=varInfo(p,variation);
+ var code=opts.code||(info?info.code:(variation?"":(p.sku||"")));
  var ex=cur.lines.find(function(l){return String(l.productId)===String(p.id)&&(l.variation||"")===(variation||"")});
- if(ex){ex.qty+=1;if(!silent)toast(t("incremented")+" · "+p.name+(variation?" — "+variation:""))}
- else{
-  cur.lines.push({productId:p.id,name:p.name,brand:p.brand||"",sku:p.sku||"",variation:variation||"",
-   qty:1,unitPrice:catalogPrice(p),discount:0,stock:p.stock||0,priceRange:catalogRange(p)});
+ if(ex){
+  ex.qty+=1;
+  if(code&&!ex.code)ex.code=code;
+  if(!ex.sku)ex.sku=p.sku||"";
+  if(info)ex.stock=info.stock;
+  if(!silent)toast(t("incremented")+" · "+p.name+(variation?" — "+variation:""));
+ }else{
+  var priceTTC=info?info.priceTTC:priceOf(p);
+  cur.lines.push({productId:p.id,name:p.name,brand:p.brand||"",sku:p.sku||"",code:code,variation:variation||"",
+   qty:1,unitPrice:isHt()?round3(priceTTC/(1+TVA_RATE)):priceTTC,discount:0,
+   stock:info?info.stock:(p.stock||0),priceRange:info?null:catalogRange(p)});
   if(!silent)toast(t("added")+" · "+p.name+(variation?" — "+variation:""));
  }
  persistDraft();renderLines();renderTotals();renderDevis();
 }
+function matchingVarQuery(p){
+ var q=$("searchInp").value.trim().toLowerCase();
+ if(!q)return"";
+ var hit=(p.variations||[]).some(function(v){
+  var info=varInfo(p,v);
+  return v.toLowerCase().indexOf(q)>=0||(info&&info.code.toLowerCase().indexOf(q)>=0);
+ });
+ return hit?q:"";
+}
 function addProductFlow(p){
- if((p.variations||[]).length){pickerQueue=[];openPicker(p,false)}
+ if((p.variations||[]).length){pickerQueue=[];openPicker(p,false,matchingVarQuery(p))}
  else addLine(p,"");
 }
-function openPicker(p,fromQueue){
+function openPicker(p,fromQueue,initialQ){
  pickerProduct=p;
  $("varTitle").textContent=p.name;
+ var range=catalogRange(p);
+ var priceTxt=(range?fmt(range[0])+" – "+fmtDt(range[1]):fmtDt(catalogPrice(p)))+(isHt()?" HT":" TTC");
  $("varSub").textContent=t("chooseVariation")+" · "+p.variations.length+" "+t("shades")+
-  (fromQueue?" · "+t("queueNote"):"")+" · "+fmtDt(catalogPrice(p))+(isHt()?" HT":" TTC");
- $("varSearch").value="";
- renderVarGrid("");
+  (fromQueue?" · "+t("queueNote"):"")+" · "+priceTxt;
+ $("varSearch").value=initialQ||"";
+ renderVarGrid(initialQ||"");
  $("varModal").classList.add("open");
  setTimeout(function(){$("varSearch").focus()},60);
 }
 function renderVarGrid(q){
  q=(q||"").trim().toLowerCase();
- var list=(pickerProduct.variations||[]).filter(function(v){return !q||v.toLowerCase().indexOf(q)>=0});
+ var list=(pickerProduct.variations||[]).filter(function(v){
+  if(!q)return true;
+  var info=varInfo(pickerProduct,v);
+  return v.toLowerCase().indexOf(q)>=0||(info&&info.code.toLowerCase().indexOf(q)>=0);
+ });
  $("varGrid").innerHTML=list.length?list.map(function(v){
-  return'<button type="button" class="var-btn" data-var="'+esc(v)+'">'+esc(v)+"</button>"}).join("")
+  var info=varInfo(pickerProduct,v),meta="";
+  if(info){
+   var price=isHt()?round3(info.priceTTC/(1+TVA_RATE)):info.priceTTC;
+   meta='<span class="var-meta"><span class="num">'+esc(info.code)+'</span> · <span class="num">'+
+    fmtDt(price)+"</span> "+(isHt()?"HT":"TTC")+" · "+
+    (info.stock>0?esc(t("stock"))+' <span class="num">'+info.stock+"</span>"
+                 :'<span class="stock-out">'+esc(t("outOfStock"))+"</span>")+"</span>";
+  }
+  return'<button type="button" class="var-btn" data-var="'+esc(v)+'"><span class="var-name">'+esc(v)+"</span>"+meta+"</button>";
+ }).join("")
   :'<div class="empty" style="grid-column:1/-1">'+esc(t("noResults"))+"</div>";
 }
 $("varSearch").addEventListener("input",function(){renderVarGrid(this.value)});
@@ -1104,13 +1236,24 @@ $("barcodeInp").addEventListener("keydown",function(e){
  if(!$("unknownModal").classList.contains("open")&&!$("varModal").classList.contains("open"))this.focus();
 });
 function handleBarcode(code){
- var learned=store.learned[code];
- if(learned){
-  var lp=productById(learned.productId);
-  if(lp){addLine(lp,learned.variation||"");return}
+ code=String(code||"").trim();
+ if(!code)return;
+ var norm=codeNorm(code);
+ /* 1) known variation code (barcode) -> exact product + shade, any device */
+ var hit=CODE_INDEX[norm];
+ if(hit){
+  var vp=store.products.find(function(x){return String(x.sku).trim()===hit.productSku})||productById(hit.productId);
+  if(vp){addLine(vp,hit.variation);return}
  }
- var p=store.products.find(function(x){return String(x.sku).trim()===code});
+ /* 2) product SKU (or single-product code) -> add, or open shade picker */
+ var p=store.products.find(function(x){return codeNorm(x.sku)===norm});
  if(p){addProductFlow(p);return}
+ /* 3) code the user linked manually on this device */
+ var learnedKey=Object.keys(store.learned).find(function(k){return codeNorm(k)===norm});
+ if(learnedKey){
+  var learned=store.learned[learnedKey],lp=productById(learned.productId);
+  if(lp){addLine(lp,learned.variation||"",false,{code:learnedKey});return}
+ }
  unknownCode=code;
  $("unknownCode").textContent=code;
  $("assignSearch").value="";
@@ -1121,7 +1264,7 @@ function handleBarcode(code){
 function renderAssignList(q){
  q=(q||"").trim().toLowerCase();
  var list=store.products.filter(function(p){
-  return !q||(p.name+" "+p.sku+" "+p.brand+" "+p.category).toLowerCase().indexOf(q)>=0});
+  return !q||(p.name+" "+p.sku+" "+p.brand+" "+p.category+" "+(p.variations||[]).join(" ")+" "+variationCodesText(p)).toLowerCase().indexOf(q)>=0});
  $("assignProduct").innerHTML=list.map(function(p){
   return'<option value="'+esc(p.id)+'">'+esc(p.name)+" — "+esc(p.brand||"")+" ("+esc(p.sku||"")+")</option>"}).join("");
  if(list.length)$("assignProduct").value=String(list[0].id);
@@ -1142,7 +1285,7 @@ $("btnAssign").addEventListener("click",function(){
  store.learned[unknownCode]={productId:p.id,variation:variation};
  saveStore();renderLearned();
  $("unknownModal").classList.remove("open");
- addLine(p,variation,true);
+ addLine(p,variation,true,{code:unknownCode});
  toast(t("assigned")+" · "+p.name+(variation?" — "+variation:""));
 });
 
@@ -1154,7 +1297,7 @@ function renderLines(){
   var warn=l.stock>0&&l.qty>l.stock?t("overStock"):(!(l.stock>0)?t("outOfStock"):"");
   return'<div class="line-row">'+
    '<div class="c-name"><div class="lname">'+esc(l.name)+(l.variation?' <span style="color:var(--dim);font-weight:500">— '+esc(l.variation)+"</span>":"")+"</div>"+
-   '<div class="lmeta"><span class="num">'+esc(l.sku||"")+"</span>"+(l.brand?" · "+esc(l.brand):"")+
+   '<div class="lmeta"><span class="num">'+esc(lineRef(l))+"</span>"+(l.brand?" · "+esc(l.brand):"")+
    " · "+esc(t("stock"))+' <span class="num">'+(l.stock||0)+"</span>"+
    (l.priceRange?' · <span class="warn-txt">'+esc(t("rangePrice"))+" ("+fmt(l.priceRange[0])+" – "+fmtDt(l.priceRange[1])+")</span>":"")+
    (warn?' · <span class="warn-txt">'+esc(warn)+"</span>":"")+"</div></div>"+
@@ -1231,9 +1374,10 @@ function renderDevis(){
  var ht=isHt(),withTva=addsTva();
  var rows=cur.lines.map(function(l){
   return"<tr>"+
-   '<td class="dv-ref num hide-m">'+esc(l.sku||"")+"</td>"+
+   '<td class="dv-ref num hide-m">'+esc(lineRef(l))+"</td>"+
    '<td><span class="dv-name">'+esc(l.name)+"</span>"+(l.variation?" — "+esc(l.variation):"")+
-   (l.brand?'<span class="dv-brand">'+esc(l.brand)+"</span>":"")+"</td>"+
+   (l.brand?'<span class="dv-brand">'+esc(l.brand)+"</span>":"")+
+   '<span class="dv-ref-m num">'+esc(lineRef(l))+"</span></td>"+
    '<td class="r num">'+l.qty+"</td>"+
    '<td class="r num" style="font-weight:600">'+fmt(l.unitPrice)+"</td>"+
    (withTva?'<td class="r num hide-m" style="color:#6f7a6e">19 %</td>':"")+
