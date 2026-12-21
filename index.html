@@ -35,7 +35,14 @@ button{cursor:pointer}
 .nav{display:flex;gap:6px;flex-wrap:wrap}
 .nav button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:8px 16px;min-height:38px;font-weight:600;color:var(--dim)}
 .nav button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.device-note{max-width:1260px;margin:0 auto;padding:0 16px 8px;font-size:12px;color:var(--dim)}
+.device-note{max-width:1260px;margin:0 auto;padding:0 16px 8px;font-size:12px;color:var(--dim);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sync-badge{display:inline-flex;align-items:center;gap:6px;padding:2px 11px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border);background:var(--surface);color:var(--dim);white-space:nowrap}
+.sync-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}
+.sync-badge.cloud{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.sync-badge.cloud::before{background:var(--on-accent)}
+.sync-status{font-weight:600;color:var(--accent2)}
+@media(prefers-color-scheme:dark){.sync-status{color:var(--gold)}}
+.sync-status.offline{color:var(--warn)}
 .hero{padding:26px 2px 6px;display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
 .hero h1{margin:0;font-size:clamp(26px,4vw,40px);font-weight:700;line-height:1.2}
 .hero h1 .serif{color:var(--accent);letter-spacing:.04em}
@@ -339,7 +346,7 @@ try{
       </button>
     </div>
   </div>
-  <div class="device-note" data-i18n="deviceNote">العروض والعملاء يتحفظوا على الجهاز ده بس.</div>
+  <div class="device-note"><span class="sync-badge hidden" id="syncBadge"></span><span class="sync-status" id="syncStatus" role="status"></span><span id="deviceNoteText" data-i18n="deviceNote">العروض والعملاء يتحفظوا على الجهاز ده بس.</span></div>
 </header>
 
 <main class="wrap">
@@ -645,14 +652,29 @@ try{
   </div>
 </div>
 
+<div class="modal-back" id="conflictModal" role="alertdialog" aria-modal="true" aria-labelledby="conflictTitle">
+  <div class="modal" style="max-width:480px">
+    <h3 id="conflictTitle">في نسخة أحدث على الكلاود<br><span lang="fr">Version plus récente dans le cloud</span></h3>
+    <p class="sub">البيانات اتغيّرت على الكلاود من جهاز تاني وانت شغال. تحب تكمّل بنسخة الكلاود (تعديلاتك اللي ما اتزامنتش هتتلغي)، ولا تكتب فوق الكلاود بنسختك الحالية؟<br><span lang="fr">Les données ont été modifiées dans le cloud depuis un autre appareil. Continuer avec la version cloud (vos modifications non synchronisées seront perdues), ou écraser le cloud avec votre version actuelle ?</span></p>
+    <div class="rowflex">
+      <button type="button" class="btn" id="btnConflictReload">تحميل نسخة الكلاود · <span lang="fr">Charger la version cloud</span></button>
+      <button type="button" class="btn danger" id="btnConflictOverwrite">الكتابة فوق الكلاود بنسختي · <span lang="fr">Écraser le cloud</span></button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 "use strict";
 /* AL ARZ Devis — web version. Catalogue: 81 real ERP products exported 2026-12-20;
    variation codes/prices/stock for all 411 shades exported from the ERP 2026-12-21.
-   Everything (clients, quotations, learned barcodes, settings) is saved in
-   this browser on this device only. No server calls. */
+   Cloud sync: when the same-origin API (/api/state, Cloudflare Pages
+   Functions + D1) answers, the whole store (clients, quotations, learned
+   barcodes, settings, numbering counter) lives in the cloud and every
+   device sees the same data; localStorage is only an instant mirror /
+   offline buffer. Without the API (GitHub Pages, Muse preview, offline
+   at boot) it falls back to this device only, exactly as before. */
 var DEFAULT_PRODUCTS = [{"id":1,"name":"DALI - BASE COAT","sku":"5280060149481","price":[11.008],"stock":234,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Dali","tax":"TVA 19%","variations":[]},{"id":2,"name":"DALI - LIP LINER PENCIL","sku":"0277","price":[13.685],"stock":1890,"type":"variable","category":"LIP MAKEUP","subcategory":"Lip Liner Pencil","brand":"Dali","tax":"TVA 19%","variations":["BARE","COCOA","ROMANTIC ROSE","SOFT BROWN","NAKED"]},{"id":3,"name":"DALI - NAIL POLISH","sku":"0278","price":[8.687],"stock":7727,"type":"variable","category":"NAIL","subcategory":"Nail Polish","brand":"Dali","tax":"TVA 19%","variations":["66ESPRESSO","22 SUNSET BEIGE","23 CASHMERE","17 SMOOTHIE","44 SEASHELL","24 MUSE","26 BLOSSOM","13 FLORAL","69 MOON RIVER","11 ROSEWOOD","33 RUBY","21 PETAL","20 ANGEL","25 SATIN","08 BALLERINA","27 ROMANTIC","67 EVERGREEN","39 OCEAN DRIVE","68 VELVET","01 MILKBATH","02 CREAM","04 MOONLIGHT","03 PEARL","07 FAIRY","05 DIAMOND","65 NAVY","53 TWILIGHT","60 BROWNIE","75 CHERRY PIE","74 DREAMY","70 JELLO","73 SLUSHIE","72 PINK LATTE","71 MOCHI"]},{"id":4,"name":"DALI - TOP COAT","sku":"5280060149498","price":[11.008],"stock":234,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Dali","tax":"TVA 19%","variations":[]},{"id":5,"name":"DALI CLEANSING BALM","sku":"5280060115240","price":[20.16],"stock":75,"type":"single","category":"FACE CARE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":6,"name":"DALI Cleasing Gel","sku":"5280060114885","price":[15.49],"stock":166,"type":"single","category":"FACE CARE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":7,"name":"DALI Cleasing Milk","sku":"5280060115202","price":[18.55],"stock":289,"type":"single","category":"FACE CARE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":8,"name":"DALI CREAMY BLUSH","sku":"0276","price":[19.933],"stock":2562,"type":"variable","category":"FACE MAKEUP","subcategory":"Creamy Blush","brand":"Dali","tax":"TVA 19%","variations":["BOYFRIEND","HOT CHILLI","SUNDAY MORNING","MARSHMALLOW"]},{"id":9,"name":"DALI Hand & Body Coconut","sku":"5280060115042","price":[17.39],"stock":194,"type":"single","category":"BODY CARE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":10,"name":"DALI Lip Balm","sku":"0244","price":[15.98,16.75],"stock":7898,"type":"variable","category":"LIP CARE","subcategory":"","brand":"Dali","tax":null,"variations":["PEACH SORBET","STRAWBERRY","COTTON CANDY","RASPBERRY JAM","VANILLA CAKE","CHERRY GLAZE","WATERMELON SUGAR","SALTED CARAMEL","PINKMERINGUE"]},{"id":11,"name":"DALI Micellar Water","sku":"5280060109324","price":[11.21],"stock":451,"type":"single","category":"FACE CARE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":12,"name":"DALI Moisturizer 30ml","sku":"5280060115233","price":[21.61],"stock":330,"type":"single","category":"FACE CARE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":13,"name":"DALI Pouch","sku":"0261","price":[27.1],"stock":4,"type":"single","category":"ACCESSOIRE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":14,"name":"DALI Sunscreen sunglow SPF 50","sku":"5280060114991","price":[24.99],"stock":457,"type":"single","category":"SUN CARE","subcategory":"","brand":"Dali","tax":"TVA 19%","variations":[]},{"id":15,"name":"DALI Sunscreen sunglow SPF 50","sku":"0260","price":[21.61],"stock":667,"type":"variable","category":"SUN CARE","subcategory":"","brand":"Dali","tax":null,"variations":["SUNKISSED","SUN BEAM"]},{"id":16,"name":"DALI Walnut Scrub Pot","sku":"5280060115264","price":[11.93],"stock":271,"type":"single","category":"BODY CARE","subcategory":"","brand":"Dali","tax":null,"variations":[]},{"id":17,"name":"Nail Polish","sku":"YM01","price":[4.98],"stock":4426,"type":"variable","category":"NAIL","subcategory":"Nail Polish","brand":"Yves Morel","tax":null,"variations":["0 - Dark Black","1 - White Pearl","10 - Wild Blue Yonder Holo Effect","11 - Faded Blush","112 - Lapis Blue","123 - Pinkish Purple","129 - Languid Lavender","130 - Pale Pink","133 - Opera Mauve","136 - Brandy Rose","137 - Oslo Grey","138 - Limed Ash","139 - Sandstone","140 - Grape Purple","141 - Lavender Grey","142 - Carousel Pink","146 - Vanilla","147 - Grey Pink","148 - Pastel Purple","15 - Pinkish Grey","152 - Rose Lily","153 - Spun Pearl","154 - Blue Angel","157 - Wild Yellow","16 - Donkey Brown","165 - Pale Purple","166 - Faded Pink","169 - Fountain Blue","17 - Nobel","172 - Lavender Pink","20 - Tulip Pink","200 - Clear White Nail French","201 - Clear Pink","202 - Rosy Nude Nail French","22 - Pink Swan","24 - Blossom","25 - Light Mauve","26 - Ruddy Pink","27 - Velvet Maroon","28 - Cotton Seed","29 - Copper Rose","3 - Rose Pink Pearl","30 - Dark Chestnut","4 - Pink Pearl Holo Effect","400 - Black Matte","401 - Dark Navy Matte","402 - Blackberry Matte","403 - Red Wine Matte","42 - Brownish Purple","43 - Light Red","44 - Almond Frost","46 - Midnight Purple Holo Effect","47 - Marble Blue","48 - Mirage","49 - Seal Brown","5 - Fogy White Holo Effect","50 - Rangoon Green","500 - Thunder Black Glitter","501 - Silver Chalice Glitter","502 - Copper Rose Pink Glitter","503 - Earth Gold Glitter","57 - Red Strawberry","58 - Dark Red","6 - Cloudy Blue Holo Effect","61 - Tealish Blue","62 - Pinkish Purple","63 - Rosy Finch","64 - Liver Brown","65 - Natural Browny Grey","66 - Vampire Brown","68 - Royal Blue","69 - Pansy Purple","7 - Blue Purple Holo Effect","70 - Bordeaux","71 - Wine Berry","72 - Dark Bordeaux","74 - Dark White","77 - Light Bordeaux","78 - Bright Grey","79 - Blue Whale","8 - Coral Blue Holo Effect","80 - Falu Red Glitter","81 - Dark Tan Red Glitter","82 - Regal Blue Holo Effect","83 - Mineral Green Holo Effect","84 - Silver Chalice","85 - Gold Chalice","86 - Midnight Moss","87 - Mountain Mist","88 - Old Rose","9 - Pale Goldenrod Holo Effect","93 - Cornell Red","96 - Brick Red","98 - Neon Burnt Pink Fluorescent","100 - Neon Ruby Red Fluorescent","171 - Pink Rose","97 - Neon Pinkish Red Fluorescent","151 - Beauty Bush","161 - Salmon Pink","170","160 - Persian Pink","158 - Deep Peach","203 - Dust Storm Nail French","116","176 - Summer Green","177 - Blue Hosta","174 - Pink Flare Holo Effect","168 - Greyish Green","167 - Slime Green","173-CarouselPinkHoloEffect","175 - Beauty Bush","102 - Neon Cerise Pink Fluorescent","101 - Neon Brilliant Rose Fluorescent","106","115","155 - Shadow Green","156 - Neon Pink","150 - Nude Yellow","YMNailPolish35","YMNailPolish67","YMNailPolish159","YMNailPolish162","YMNailPolish163","YMNailPolish164","YMNailPolish23","YMNailPolish52"]},{"id":18,"name":"YM After sun","sku":"5285000854883","price":[14.97],"stock":0,"type":"single","category":"SUN CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":19,"name":"YM All in One Foundation","sku":"YM87","price":[17.2],"stock":756,"type":"variable","category":"FACE MAKEUP","subcategory":"All in One Foundation","brand":"Yves Morel","tax":null,"variations":["67 - Light Ivory","68 - Ivory","69 - Soft Beige","70 - Light Beige","71 - Classic Beige","72 - Sable","73 - Light Brown"]},{"id":20,"name":"YM Base Coat - Nail Protection and Extended Manicure Lifespan","sku":"YMBC","price":[7.76,20.55],"stock":294,"type":"variable","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":["75ML","13 ML"]},{"id":21,"name":"YM Biphasic makeup remover","sku":"5285000850489","price":[17.27],"stock":0,"type":"single","category":"FACE CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":22,"name":"YM Blooming Candy Fragrance lotion 250 ml","sku":"5285000850526","price":[14.71],"stock":43,"type":"single","category":"BODY CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":23,"name":"YM Blooming Candy fragrance mist 250 ml","sku":"5285000850496","price":[14.71],"stock":15,"type":"single","category":"BODY CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":24,"name":"YM Blush High Definition","sku":"YM74","price":[17.83,32.17],"stock":250,"type":"variable","category":"FACE MAKEUP","subcategory":"BLUSH HIGH DEFINITION","brand":"Yves Morel","tax":null,"variations":["1 - Dark Salmon","10 - Rosy Pink","17 - Coral Pink","19 - Dark Peach","2 - Peach","22 - Pinkish Tan","27 - Pinkish Brown","30 - Rose","33 - Dusty Pink"]},{"id":25,"name":"YM Blush Mosaique","sku":"YM12","price":[13.17],"stock":206,"type":"variable","category":"FACE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":["10 - Brown Rust","11 - Light Brownish","14 - Peachy","15 - Pinkish"]},{"id":26,"name":"YM Blush Terra","sku":"YM11","price":[13.91],"stock":538,"type":"variable","category":"FACE MAKEUP","subcategory":"Blush Terra","brand":"Yves Morel","tax":null,"variations":["90 - Brownish Bear","91 - Dusky Rose Pink","92 - Peach","93 - Orange Salmon","94 - Light Brown"]},{"id":27,"name":"YM Bronzing Powder","sku":"YM79","price":[16.46],"stock":37,"type":"variable","category":"FACE MAKEUP","subcategory":"BRONZING POWDER","brand":"Yves Morel","tax":null,"variations":["30 - Light Bronze Brown","31 - Medium Bronze Brown","32 - Deep Bronze Brown"]},{"id":28,"name":"YM Clear French Manicure Treatment for Nail Beauty","sku":"5285000853275","price":[6.52],"stock":0,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":[]},{"id":29,"name":"YM Compact Powder","sku":"YM08","price":[10.95],"stock":43,"type":"variable","category":"FACE MAKEUP","subcategory":"Compact Powder","brand":"Yves Morel","tax":null,"variations":["50 - Porcelain","51 - Classic Ivory","52 - Natural Ivory","53 - Warm Nude","54 - Natural Beige","55 - Light Beige"]},{"id":30,"name":"YM Compact powder SPF 50","sku":"0259","price":[21.59],"stock":33,"type":"variable","category":"SUN CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":["light ref 60","medium 61","deep 62"]},{"id":31,"name":"YM Concealer Pot","sku":"YM14","price":[8.0],"stock":0,"type":"variable","category":"FACE MAKEUP","subcategory":"Concealer Pot","brand":"Yves Morel","tax":null,"variations":["1 - Honey","2 - Nude","3 - Medium","4 - Brown"]},{"id":32,"name":"YM Contouring Stick Pro","sku":"YM91","price":[10.95],"stock":13,"type":"variable","category":"FACE MAKEUP","subcategory":"CONTOURING STICK","brand":"Yves Morel","tax":null,"variations":["800 - Light Beige","801 - Natural Beige","802 - Natural Brown","803 - Deep Brown"]},{"id":33,"name":"YM Creamy Contouring Palette","sku":"YM93","price":[21.31],"stock":16,"type":"single","category":"FACE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":34,"name":"YM Cuticle Softener with Hydro-Nourishing Effect","sku":"YMCT","price":[7.76,20.55],"stock":60,"type":"variable","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":["75ML","13 ML"]},{"id":35,"name":"YM Electric Eye Pencil","sku":"YM69","price":[9.81],"stock":406,"type":"variable","category":"EYE MAKEUP","subcategory":"ELECTRIC EYE PECNIL","brand":"Yves Morel","tax":null,"variations":["black","brown"]},{"id":36,"name":"YM Eye Brow Pencil","sku":"YM78","price":[11.29],"stock":212,"type":"variable","category":"EYE MAKEUP","subcategory":"EYE BROW PENCIL","brand":"Yves Morel","tax":null,"variations":["1- Brown","2 - Light Brown","3 - Deep Brown","4 - Natural Brown"]},{"id":37,"name":"YM Eye Liner Haute Precision","sku":"YM84","price":[9.48],"stock":50,"type":"single","category":"EYE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":38,"name":"YM Eye Pencil","sku":"0223","price":[7.88],"stock":320,"type":"variable","category":"EYE MAKEUP","subcategory":"Eye Pencil","brand":"Yves Morel","tax":null,"variations":["50 - Navy","green","blue","53 - Light Blue","Grey","55 - Light Green","Silver","58 - Pinkish Purple","59 - Purple","black","Brown","Gold","White"]},{"id":39,"name":"YM Eye shadow palette","sku":"0274","price":[31.238],"stock":77,"type":"variable","category":"EYE MAKEUP","subcategory":"Eye Shadow Palette","brand":"Yves Morel","tax":"TVA 19%","variations":["Volcano","Umber","Frosting"]},{"id":40,"name":"YM Eye Shadow Pencil","sku":"YM55","price":[7.88],"stock":595,"type":"variable","category":"EYE MAKEUP","subcategory":"Eye Shadow Pencil","brand":"Yves Morel","tax":null,"variations":["200 - Dark Blue","201 - Ocean Blue","202 - Greyish Green","203 - Browny Bordeaux","204 - Light Brown","205 - Gold Rose","206 - White","207 - Shimmer Gold","208 - Bronze Gold","210 - Green","211 - Pistache","212 - Aqua Blue","213 - Pink","Black","Black Glitter","Brown"]},{"id":41,"name":"YM Eye Shadow Set","sku":"YM36","price":[9.81],"stock":402,"type":"variable","category":"EYE MAKEUP","subcategory":"EYE SHADOW SET","brand":"Yves Morel","tax":null,"variations":["10- smokey","11- Nude","12- Pinky","13- Peachy"]},{"id":42,"name":"YM Face primer","sku":"5285000851257","price":[28.56],"stock":0,"type":"single","category":"FACE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":43,"name":"YM FACE SHIELD","sku":"5285000854111","price":[23.67],"stock":107,"type":"single","category":"SUN CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":44,"name":"YM Highlighting Powder","sku":"YM80","price":[17.2],"stock":2,"type":"variable","category":"FACE MAKEUP","subcategory":"HIGHLIGHTING POWDER","brand":"Yves Morel","tax":null,"variations":["40 - Luminous White","41 - Luminous Gold","42 - Luminous Pink"]},{"id":45,"name":"YM Hydrating facial cleanser 250 ml","sku":"5285000850458","price":[14.71],"stock":5,"type":"single","category":"FACE CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":46,"name":"YM Hydrating Milky make up remover 250ml","sku":"5285000850472","price":[14.71],"stock":2,"type":"single","category":"FACE CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":47,"name":"YM Ink Liner: Long-Lasting, High-Definition Eyeliner","sku":"YM07","price":[9.48],"stock":100,"type":"single","category":"EYE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":48,"name":"YM LIP GLOSS","sku":"YM117","price":[16.26],"stock":372,"type":"variable","category":"LIP MAKEUP","subcategory":"LIP GLOSS","brand":"Yves Morel","tax":null,"variations":["20-PINKNUDE","21-BEIGENUDE","22-PINK","23-BORDEAU"]},{"id":49,"name":"YM Lip Liner Pencil","sku":"YM22","price":[7.6,7.88],"stock":2286,"type":"variable","category":"LIP MAKEUP","subcategory":"Lip Liner Pencil","brand":"Yves Morel","tax":null,"variations":["1-BeigeRosee","10 - Brownish Gold","11 - Brownish Pink","13 - Pale Red","14 - Brown Rust","16 - Tulip Pink","17 - Terra Cotta","18 - Salmon Pink","19 - Orangy Red","2 - Deep Beige Rosee","20 - Deep Chestnut","21 - Reddish Orange","22 - Cocoa","23 - Mocha","24 - Burning Sand","25 - Clay Brown","26 - Apple Blossom","27 - Smoky Topaz","29 - Dark Rose","30 - Cherry","31 - Turkish Rose","32 - Solid PInk","33 - Lotus","34 - Dark Coral","35 - Rose Vale","36 - Brick Rose","37 - Purple","38 - Mandy","39 - Watermelon Pink","40 - Warm Pink","41 - Rose Gold","42 - Light Carmine PInk","43 - Dusky Rose","44 - Reddish","45 - Tulip Terra Cotta","46 - Dusky Beige Rose","47 - Coral Beige Rosee","6 - Bordeaux","7 - Cranberry","8 - Dusty Rose","9 - Dark Pink","YMLipLinerPencil-03","48","5","4"]},{"id":50,"name":"YM Lip Oil","sku":"0243","price":[16.26],"stock":0,"type":"variable","category":"LIP CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":["VANILLA","CUPCAKE","PEACH","CHERRY"]},{"id":51,"name":"YM Lip Stick Matte Luxurious  Moisturizing Finish","sku":"YM02-2","price":[10.45],"stock":582,"type":"variable","category":"LIP MAKEUP","subcategory":"Lip Stick Matte","brand":"Yves Morel","tax":null,"variations":["200-RoseVale","201 - Dark Mauve","202 - Apple Blossom","203 - Solid Pink","204 - Deep Coffee","205 - Boysenberry","206 - Red","207 - Bordeaux","208 - Beige Rosee","209 - Light Beige Rosee","210 - Dusky Beige Rosee","211 - Coral Beige Rosee","212 - Mauve","213 - Purple Brown"]},{"id":52,"name":"YM Lip Stick Shiny: Luxurious Nourishing with Intense Color","sku":"YM02","price":[10.45],"stock":656,"type":"variable","category":"LIP MAKEUP","subcategory":"Lip Stick Shiny","brand":"Yves Morel","tax":null,"variations":["1 - Pale Brown","101 - Sepia Skin","103-PottersClay","105-LightBeigeRosee","108-AppleRose","11-MuleFawn","112-LightBrownish","114-SanguineBrown","115-BeigeRosee","19-PansyPurple","20-DarkTerraCotta","21-DarkRose","24-RaspberryRose","26-DeepRose","28-RosyBrown","32-DarkRose","34-Clay","36-Ironstone","4-Pinkish","40-TulipPink","41-DustyRose","42-SmokyTopaz","43-PaleCarmine","58-Red","71-LightBordeaux","72-Bordeaux","89-FrenchRose"]},{"id":53,"name":"YM Liquid Concealer: Long-Lasting Skin Perfection","sku":"YM82","price":[13.39],"stock":917,"type":"variable","category":"FACE MAKEUP","subcategory":"LIQUID CONCEALER","brand":"Yves Morel","tax":null,"variations":["10 - Medium","11 - Nude","12 - Sand","9 - Light"]},{"id":54,"name":"YM Liquid Foundation Silk Finish Longwear","sku":"YM81","price":[25.18],"stock":78,"type":"variable","category":"FACE MAKEUP","subcategory":"Liquid Foundation","brand":"Yves Morel","tax":null,"variations":["49 - Soft Beige","50 - Light Beige","51 - Beige","52 - Buff Beige","53 - Warm Beige"]},{"id":55,"name":"YM Liquid Highlighter","sku":"YM94","price":[13.91],"stock":748,"type":"variable","category":"FACE MAKEUP","subcategory":"LIQUID HIGHLIGHTER","brand":"Yves Morel","tax":null,"variations":["80 - Silver Chalice","81 - Rose Gold","82 - Rodeo Gold","83 - Champagne"]},{"id":56,"name":"YM Liquid Lip Matte","sku":"YM83","price":[13.91],"stock":1411,"type":"variable","category":"LIP MAKEUP","subcategory":"Liquid Lip Matte","brand":"Yves Morel","tax":null,"variations":["1-BeigeRosee","10 - Rose Taupe","11 - Light Marron","12 - Rose Vale","2 - Dusky Rose","4 - Raspberry Glace","5 - Dark Mauve","6 - Dark Raspberry","7 - Deep Red","8 - Bordeaux","9 - Brown Rosee","14","15"]},{"id":57,"name":"YM LOOSE POWDER","sku":"0272","price":[20.66],"stock":99,"type":"variable","category":"FACE MAKEUP","subcategory":"LOOSE POWDER","brand":"Yves Morel","tax":null,"variations":["1-BANANA","2-PINK","3-NUDE"]},{"id":58,"name":"YM MASCARA 3D","sku":"5285000854425","price":[10.45],"stock":279,"type":"single","category":"EYE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":59,"name":"YM MASCARA BOLD","sku":"5285000850434","price":[16.02],"stock":5,"type":"single","category":"EYE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":60,"name":"YM MASCARA EXTRA VOLUME","sku":"0264","price":[14.24],"stock":15,"type":"single","category":"EYE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":61,"name":"YM Mascara Gel Sourcils","sku":"5285000854654","price":[13.64],"stock":149,"type":"single","category":"EYE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":62,"name":"YM Matte Top Coat - Transformative Nail Polish Finish","sku":"5285000853312","price":[6.52],"stock":0,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":[]},{"id":63,"name":"YM Micellar cleansing 3 en 1  250ml","sku":"5285000850465","price":[8.67],"stock":37,"type":"single","category":"FACE CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":64,"name":"YM Morphe Face-Powder Contouring Go","sku":"YM92","price":[28.21],"stock":219,"type":"variable","category":"FACE MAKEUP","subcategory":"Morphe Face-Powder","brand":"Yves Morel","tax":null,"variations":["NUDE","WILD"]},{"id":65,"name":"YM Nail Growth Protein-Rich, Hardener for Healthy Nails","sku":"5285000853336","price":[7.76],"stock":3,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":[]},{"id":66,"name":"YM Nail Hardener - Resilient Beauty and Stronger Nails","sku":"YMH","price":[7.76,24.46],"stock":180,"type":"variable","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":["75ML","13 ML"]},{"id":67,"name":"YM Night Fluo - Matte Finish UV Nail Treatment","sku":"5285000853329","price":[6.52],"stock":0,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":[]},{"id":68,"name":"YM No More Yellow - Ultimate Nail Whitening Treatment","sku":"5285000853343","price":[6.52],"stock":1,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":[]},{"id":69,"name":"YM Oil control cleanser 250ml","sku":"5285000850441","price":[14.71],"stock":88,"type":"single","category":"FACE CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":70,"name":"YM Quick Dry Fast Top Coat: Rapid Protection Performance","sku":"YMSV","price":[7.76,20.55],"stock":115,"type":"variable","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":["75ML","13 ML"]},{"id":71,"name":"YM QUICK EYE STYLER","sku":"YM56","price":[13.3],"stock":65,"type":"variable","category":"EYE MAKEUP","subcategory":"","brand":"Yves Morel","tax":null,"variations":["BLACK","BROWN"]},{"id":72,"name":"YM Secret Island fragarance lotion 250 ml","sku":"5285000850533","price":[14.71],"stock":2,"type":"single","category":"BODY CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":73,"name":"YM Secret Island fragrance mist 250 ml","sku":"5285000850502","price":[14.71],"stock":0,"type":"single","category":"BODY CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":74,"name":"YM Soft & Dry Double Coverage Face Powder","sku":"YM54","price":[16.46],"stock":69,"type":"variable","category":"FACE MAKEUP","subcategory":"SOFT & DRY POWDER","brand":"Yves Morel","tax":null,"variations":["1 - Porcelain","2 - Classic Ivory","3 - Warm Nude","4 - Nude"]},{"id":75,"name":"YM Sweet Blossom fragarance Mist 250 ml","sku":"5285000850519","price":[14.71],"stock":0,"type":"single","category":"BODY CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":76,"name":"YM Sweet Blossom fragrance lotion 250 ml","sku":"5285000850540","price":[14.71],"stock":7,"type":"single","category":"BODY CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":77,"name":"YM Tinted sunscreen","sku":"0258","price":[25.56],"stock":162,"type":"variable","category":"SUN CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":["light","deep"]},{"id":78,"name":"YM Tri-Phasic Revitalizing Nail and Cuticle Oil","sku":"5285000853367","price":[7.76],"stock":41,"type":"single","category":"NAIL","subcategory":"nail care","brand":"Yves Morel","tax":null,"variations":[]},{"id":79,"name":"YM Tunning oil carot","sku":"5285000854869","price":[21.52],"stock":64,"type":"single","category":"SUN CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":80,"name":"YM Tunning oil coconut","sku":"5285000854876","price":[21.52],"stock":61,"type":"single","category":"SUN CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]},{"id":81,"name":"YM Wave of peace fragrance mist 250 ml","sku":"5285000850557","price":[14.71],"stock":28,"type":"single","category":"BODY CARE","subcategory":"","brand":"Yves Morel","tax":null,"variations":[]}];
 /* Variation codes: product SKU -> variation -> [code, priceTTC, stock].
    In this ERP there is no separate barcode field: the variation code IS
@@ -679,6 +701,7 @@ var DEFAULT_SETTINGS = {
 var STR = {
 ar:{newQuote:"عرض سعر جديد",newQuote2:"+ عرض جديد",quotes:"العروض المحفوظة",settings:"إعدادات الشركة",
 deviceNote:"العروض والعملاء والباركودات المربوطة تتحفظ على الجهاز ده بس.",
+cloudNote:"العروض والعملاء والباركودات المربوطة تتحفظ على الكلاود — نفس البيانات على أي جهاز.",cloudSaved:"اتحفظ على الكلاود",cloudSaving:"بيتحفظ على الكلاود…",cloudOffline:"غير متصل — التعديلات محفوظة هنا وهتتزامن لما النت يرجع",cloudReady:"متصل بالكلاود",cloudConflict:"في نسخة أحدث على الكلاود — اختار تكمّل بإيه",cloudReloaded:"اتحمّلت نسخة الكلاود",
 heroA:"عروض أسعار",heroB:"بالباركود أو SKU أو البحث أو الاختيار — والعرض النهائي Devis فرنساوي أنيق جاهز للطباعة.",
 client:"بيانات العميل",clientSub:"تظهر في العرض الفرنساوي زي ما تكتبها.",savedClients:"عميل محفوظ",chooseClient:"اختر عميلًا محفوظًا…",saveClient:"حفظ العميل",clientSaved:"اتحفظ العميل",
 clientName:"اسم العميل / الشركة",contact:"الشخص المسؤول",phone:"الهاتف",email:"البريد الإلكتروني",address:"العنوان",matricule:"الرقم الجبائي (Matricule fiscal)",notes:"ملاحظات",
@@ -699,9 +722,9 @@ basisNoteTtc:"الأسعار شاملة الضريبة — لن تُضاف أي 
 subtotal:"المجموع قبل الخصم العام",subtotalTtc:"المجموع TTC قبل الخصم العام",subtotalHt:"المجموع HT قبل الخصم العام",globalDiscount:"خصم عام",gdType:"نوع الخصم",percentOpt:"نسبة %",amountOpt:"مبلغ DT",
 totalHt:"المجموع HT",tva:"TVA 19%",totalTtc:"المجموع TTC",wordsLab:"المبلغ بالحروف (في العرض)",
 save:"حفظ العرض",saved:"اتحفظ العرض",preview:"معاينة العرض",print:"طباعة / PDF",back:"رجوع للتحرير",
-quotesSub:"محفوظة على الجهاز ده — افتح، كرّر، أو احذف.",searchQuotes:"ابحث برقم العرض أو اسم العميل…",
+quotesSub:"افتح، كرّر، أو احذف.",searchQuotes:"ابحث برقم العرض أو اسم العميل…",
 noQuotes:"لا توجد عروض محفوظة بعد.",reopen:"فتح",duplicate:"تكرار",delete:"حذف",cancel:"إلغاء",
-confirmDelete:"حذف نهائي؟",confirmDeleteText:"العرض ده هيتمسح من الجهاز ده ومش هيرجع.",
+confirmDelete:"حذف نهائي؟",confirmDeleteText:"العرض ده هيتمسح ومش هيرجع.",
 settingsSub:"بيانات الشركة واللوجو والاستيراد — تظهر في العرض الفرنساوي.",
 company:"الشركة",companySub:"الاسم القانوني والبيانات الرسمية كما تظهر للعميل.",
 companyName:"اسم الشركة",legalName:"الاسم القانوني الكامل",activity:"النشاط",website:"الموقع",
@@ -711,7 +734,7 @@ saveSettings:"حفظ الإعدادات",settingsSaved:"اتحفظت الإعد�
 importTitle:"تحديث المنتجات من السيستم",importHint:"استورد تصدير Excel أو CSV أو JSON من Vowalaa لتحديث الأسعار والمخزون دون فقدان الباركودات المحفوظة أو العملاء أو العروض.",
 importBtn:"استيراد ملف",imported:"تم الاستيراد",importFail:"معرفتش أقرأ الملف ده — جرّب تصدير Excel أو CSV من السيستم.",
 resetProducts:"استرجاع كتالوج السيستم الأصلي (81 منتج)",productsReset:"رجع الكتالوج الأصلي",
-learnedBarcodes:"باركودات محفوظة",learnedSub:"أكواد إضافية ربطتها بنفسك لأصناف مش في الكتالوج — درجات الكتالوج الـ411 معروفة أصلًا على أي جهاز، ودول بيتحفظوا على الجهاز ده بس.",
+learnedBarcodes:"باركودات محفوظة",learnedSub:"أكواد إضافية ربطتها بنفسك لأصناف مش في الكتالوج — درجات الكتالوج الـ411 معروفة أصلًا على أي جهاز.",
 learnedEmpty:"لا توجد باركودات مربوطة بعد.",forget:"نسيان",
 unknownBarcode:"باركود / SKU غير معروف",unknownHint:"اربطه بمنتج ودرجة، وسيتذكّره النظام دائمًا.",assign:"ربط وحفظ",
 chooseVariation:"اختر الدرجة / النوع",searchVariation:"ابحث في الدرجات…",addAllVariations:"إضافة كل الدرجات",
@@ -722,6 +745,7 @@ newStarted:"عرض جديد جاهز",opened:"اتفتح العرض",duplicated:
 queueNote:"منتج من المحدد — اختر درجته"},
 fr:{newQuote:"Nouveau devis",newQuote2:"+ Nouveau devis",quotes:"Devis enregistrés",settings:"Paramètres société",
 deviceNote:"Devis, clients et codes mémorisés sont enregistrés sur cet appareil uniquement.",
+cloudNote:"Devis, clients et codes mémorisés sont enregistrés dans le cloud — les mêmes données sur tout appareil.",cloudSaved:"Enregistré dans le cloud",cloudSaving:"Enregistrement dans le cloud…",cloudOffline:"Hors ligne — modifications gardées ici, synchronisées au retour du réseau",cloudReady:"Connecté au cloud",cloudConflict:"Version plus récente dans le cloud — choisissez",cloudReloaded:"Version cloud chargée",
 heroA:"Devis",heroB:"Par code-barres, SKU, recherche ou sélection — le document final est un devis français élégant, prêt à imprimer.",
 client:"Client",clientSub:"Ces informations apparaissent sur le devis telles quelles.",savedClients:"Client enregistré",chooseClient:"Choisir un client…",saveClient:"Enregistrer le client",clientSaved:"Client enregistré",
 clientName:"Nom du client / société",contact:"Personne de contact",phone:"Téléphone",email:"E-mail",address:"Adresse",matricule:"Matricule fiscal",notes:"Notes",
@@ -742,9 +766,9 @@ basisNoteTtc:"Prix toutes taxes comprises — aucune TVA ne sera ajoutée, total
 subtotal:"Sous-total avant remise globale",subtotalTtc:"Sous-total TTC avant remise globale",subtotalHt:"Sous-total HT avant remise globale",globalDiscount:"Remise globale",gdType:"Type de remise",percentOpt:"Pourcentage %",amountOpt:"Montant DT",
 totalHt:"Total HT",tva:"TVA 19 %",totalTtc:"Total TTC",wordsLab:"Montant en lettres (sur le devis)",
 save:"Enregistrer",saved:"Devis enregistré",preview:"Aperçu du devis",print:"Imprimer / PDF",back:"Retour à l'édition",
-quotesSub:"Enregistrés sur cet appareil — ouvrir, dupliquer ou supprimer.",searchQuotes:"Rechercher par numéro ou client…",
+quotesSub:"Ouvrir, dupliquer ou supprimer.",searchQuotes:"Rechercher par numéro ou client…",
 noQuotes:"Aucun devis enregistré.",reopen:"Ouvrir",duplicate:"Dupliquer",delete:"Supprimer",cancel:"Annuler",
-confirmDelete:"Supprimer définitivement ?",confirmDeleteText:"Ce devis sera supprimé de cet appareil.",
+confirmDelete:"Supprimer définitivement ?",confirmDeleteText:"Ce devis sera supprimé définitivement.",
 settingsSub:"Société, logo et import — affichés sur le devis français.",
 company:"Société",companySub:"Raison sociale et mentions officielles telles qu'elles apparaissent au client.",
 companyName:"Nom de la société",legalName:"Raison sociale complète",activity:"Activité",website:"Site web",
@@ -754,7 +778,7 @@ saveSettings:"Enregistrer les paramètres",settingsSaved:"Paramètres enregistr�
 importTitle:"Mettre à jour les produits",importHint:"Importez l'export Excel, CSV ou JSON de Vowalaa pour actualiser prix et stock sans perdre les codes mémorisés, clients ni devis.",
 importBtn:"Importer un fichier",imported:"Import terminé",importFail:"Fichier illisible — essayez l'export Excel ou CSV du système.",
 resetProducts:"Restaurer le catalogue d'origine (81 produits)",productsReset:"Catalogue d'origine restauré",
-learnedBarcodes:"Codes mémorisés",learnedSub:"Codes supplémentaires associés par vous pour des articles hors catalogue — les 411 teintes du catalogue sont déjà connues sur tout appareil ; ceux-ci restent sur cet appareil.",
+learnedBarcodes:"Codes mémorisés",learnedSub:"Codes supplémentaires associés par vous pour des articles hors catalogue — les 411 teintes du catalogue sont déjà connues sur tout appareil.",
 learnedEmpty:"Aucun code associé pour le moment.",forget:"Oublier",
 unknownBarcode:"Code-barres / SKU inconnu",unknownHint:"Associez-le à un produit et une teinte ; le système s'en souviendra.",assign:"Associer et mémoriser",
 chooseVariation:"Choisir la teinte / variante",searchVariation:"Rechercher une teinte…",addAllVariations:"Ajouter toutes les teintes",
@@ -793,12 +817,42 @@ function amountWords(total){var d=Math.floor(total),m=Math.round((total-d)*1000)
  if(m===0)return s+" tunisien"+(d>1?"s":"");
  return s+" et "+intFr(m)+" millime"+(m>1?"s":"")}
 
-/* ---------- store (this device only) ---------- */
+/* ---------- store + cloud sync ----------
+   Store shape is unchanged (localStorage key alarz-devis-web-v1). In
+   cloud mode that key is a mirror/offline buffer and the same object is
+   PUT to /api/state (debounced) with optimistic concurrency
+   (base_version; 409 = someone else saved first). */
 var LS_KEY="alarz-devis-web-v1";
+var LS_BACKUP_KEY="alarz-devis-web-v1-backup-before-cloud";
 var store=null;
-function loadStore(){
- try{store=JSON.parse(localStorage.getItem(LS_KEY)||"null")}catch(e){store=null}
- if(!store||typeof store!=="object")store={};
+var numberingMigratedThisLoad=false;
+var localRawAtBoot=null, localHadData=false, cloudAdoptedOnce=false;
+var cloudMode="unknown"; /* unknown | cloud | local */
+var cloudAuthed=false, cloudVersion=null, cloudDirty=false;
+var cloudSyncTimer=null, cloudSyncing=false, cloudChangeSeq=0;
+var cloudConflict=null, cloudStatus="", cloudBootPromise=null;
+var cloudBootRetryable=false, appInitDone=false;
+
+function storeHasData(s){
+ if(!s||typeof s!=="object")return false;
+ if(Array.isArray(s.quotations)&&s.quotations.length)return true;
+ if(Array.isArray(s.clients)&&s.clients.length)return true;
+ if(s.learned&&typeof s.learned==="object"&&Object.keys(s.learned).length)return true;
+ var d=s.draft;
+ if(d&&((Array.isArray(d.lines)&&d.lines.length)||
+   (d.client&&(d.client.name||d.client.contact||d.client.phone||d.client.email))))return true;
+ if(s.settings&&typeof s.settings==="object"){
+  for(var k in DEFAULT_SETTINGS)
+   if(JSON.stringify(s.settings[k])!==JSON.stringify(DEFAULT_SETTINGS[k]))return true;
+ }
+ if(Array.isArray(s.products)&&s.products.length&&
+    JSON.stringify(s.products)!==JSON.stringify(DEFAULT_PRODUCTS))return true;
+ if(s.numberCounters&&typeof s.numberCounters==="object")
+  for(var y in s.numberCounters)if(+s.numberCounters[y]>0)return true;
+ return false;
+}
+function normalizeStore(raw){
+ store=(raw&&typeof raw==="object"&&!Array.isArray(raw))?raw:{};
  store.lang=store.lang==="fr"?"fr":"ar";
  store.identMode=store.identMode==="sku"?"sku":"barcode";
  store.products=Array.isArray(store.products)&&store.products.length?store.products:JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
@@ -809,10 +863,232 @@ function loadStore(){
  store.draft=store.draft||null;
  /* Per-year counter of the last SAVED/issued sequence. A draft only
     previews counter+1; the number is consumed when it is saved. */
+ numberingMigratedThisLoad=false;
  seedNumberCounters();
+ return store;
 }
-function saveStore(){try{localStorage.setItem(LS_KEY,JSON.stringify(store))}catch(e){toast(t("importFail"),true)}}
+function loadStore(){
+ var parsed=null;
+ try{localRawAtBoot=localStorage.getItem(LS_KEY);parsed=JSON.parse(localRawAtBoot||"null")}catch(e){parsed=null}
+ localHadData=storeHasData(parsed);
+ normalizeStore(parsed);
+}
+function writeLocalStore(){
+ try{localStorage.setItem(LS_KEY,JSON.stringify(store))}catch(e){toast(t("importFail"),true)}
+}
+function saveStore(){
+ writeLocalStore();
+ cloudChangeSeq++;
+ if(cloudMode==="unknown"){if(appInitDone)cloudDirty=true;return}
+ if(cloudMode!=="cloud")return;
+ cloudDirty=true;
+ cloudScheduleSync();
+}
 loadStore();
+
+/* ---------- cloud sync UI ---------- */
+function updateSyncUI(){
+ var badge=$("syncBadge"),status=$("syncStatus"),note=$("deviceNoteText");
+ if(!badge||!status||!note)return;
+ if(cloudMode==="unknown"){badge.classList.add("hidden");status.textContent="";return}
+ badge.classList.remove("hidden");
+ if(cloudMode==="cloud"){
+  badge.textContent="كلاود / Cloud";
+  badge.classList.add("cloud");
+  note.textContent=t("cloudNote");
+  status.textContent=cloudStatus==="saved"?t("cloudSaved")
+   :cloudStatus==="saving"?t("cloudSaving")
+   :cloudStatus==="offline"?t("cloudOffline")
+   :cloudStatus==="conflict"?t("cloudConflict"):t("cloudReady");
+  status.classList.toggle("offline",cloudStatus==="offline"||cloudStatus==="conflict");
+ }else{
+  badge.textContent="وضع محلي / Mode local";
+  badge.classList.remove("cloud");
+  note.textContent=t("deviceNote");
+  status.textContent="";
+  status.classList.remove("offline");
+ }
+}
+function gateUI(){return window.__alarzGate||null}
+function cloudUnlockUI(){var g=gateUI();if(g)g.unlockUI()}
+function cloudLockUI(){var g=gateUI();if(g)g.lockUI()}
+
+/* Replace the whole store with the cloud copy and re-render everything. */
+function adoptStore(raw){
+ normalizeStore(raw);
+ lang=store.lang;
+ cur=normalizeMeta((store.draft&&store.draft.meta&&Array.isArray(store.draft.lines))?store.draft:blankQuote());
+ if(numberingMigratedThisLoad&&!cur.id&&parseQuoteNumber(cur.number))
+  cur.number=nextQuoteNumber(cur.meta.date);
+ selected=new Set();pickerProduct=null;pickerQueue=[];editProductId=null;unknownCode="";
+ store.draft=cur;
+ writeLocalStore();
+ refreshLogos();syncInputs();applyLang();fillSettings();
+}
+function showCloudConflict(payload){
+ cloudConflict={state:payload.state,version:payload.version||0};
+ cloudStatus="conflict";updateSyncUI();
+ cloudUnlockUI();
+ $("conflictModal").classList.add("open");
+ var b=$("btnConflictReload");
+ if(b){try{b.focus()}catch(e){}}
+}
+function handleCloudPayload(payload){
+ cloudMode="cloud";cloudAuthed=true;cloudBootRetryable=false;
+ var version=(payload&&typeof payload.version==="number")?payload.version:0;
+ var state=payload?payload.state:null;
+ if(state==null){
+  /* Empty cloud: seed it from this device when it holds real data
+     (or edits made while booting); otherwise wait for the first change. */
+  cloudVersion=0;
+  if(localHadData||cloudDirty){
+   cloudDirty=true;cloudUnlockUI();
+   return cloudPutNow();
+  }
+  cloudStatus="ready";updateSyncUI();cloudUnlockUI();
+  return Promise.resolve(true);
+ }
+ if(cloudDirty&&cloudVersion!==null&&version===cloudVersion){
+  /* Re-login after session expiry/lock: cloud did not move, push ours. */
+  cloudUnlockUI();
+  return cloudPutNow();
+ }
+ if(cloudDirty&&(cloudVersion===null||version!==cloudVersion)){
+  /* We hold unsynced edits and the cloud moved (or was unknown):
+     never merge silently — the user chooses. */
+  showCloudConflict({state:state,version:version});
+  return Promise.resolve(false);
+ }
+ if(!cloudAdoptedOnce&&localHadData&&localRawAtBoot&&
+    JSON.stringify(state)!==localRawAtBoot){
+  try{localStorage.setItem(LS_BACKUP_KEY,localRawAtBoot)}catch(e){}
+ }
+ cloudAdoptedOnce=true;
+ adoptStore(state);
+ cloudVersion=version;cloudDirty=false;cloudStatus="saved";
+ updateSyncUI();cloudUnlockUI();
+ return Promise.resolve(true);
+}
+function cloudFetchState(){
+ return fetch("/api/state",{credentials:"same-origin",headers:{"Accept":"application/json"}});
+}
+function cloudLocalFallback(retryable){
+ cloudMode="local";cloudAuthed=false;cloudBootRetryable=!!retryable;
+ cloudStatus="";updateSyncUI();
+ var g=gateUI();if(g)g.refreshUI();
+}
+function cloudBoot(){
+ if(cloudBootPromise)return cloudBootPromise;
+ cloudBootPromise=cloudFetchState().then(function(res){
+  if(res.status===200)return res.json().then(handleCloudPayload);
+  if(res.status===401||res.status===403){
+   cloudMode="cloud";cloudAuthed=false;cloudStatus="ready";
+   updateSyncUI();cloudLockUI();
+   return false;
+  }
+  /* 404/405/503/...: no API here (GitHub Pages, preview) — local mode. */
+  cloudLocalFallback(res.status>=500);
+  return false;
+ }).catch(function(){
+  cloudLocalFallback(true);
+  return false;
+ }).then(function(v){cloudBootPromise=null;return v});
+ return cloudBootPromise;
+}
+function cloudScheduleSync(){
+ if(cloudMode!=="cloud"||!cloudAuthed||cloudConflict)return;
+ cloudStatus="saving";updateSyncUI();
+ clearTimeout(cloudSyncTimer);
+ cloudSyncTimer=setTimeout(function(){cloudPutNow()},800);
+}
+function cloudPutNow(){
+ if(cloudMode!=="cloud"||!cloudAuthed||cloudConflict)return Promise.resolve(false);
+ if(cloudSyncing){cloudDirty=true;return Promise.resolve(false)}
+ if(cloudVersion===null){
+  /* Version unknown (state load failed after login): fetch it first. */
+  return cloudFetchState().then(function(res){
+   if(res.status===200)return res.json().then(handleCloudPayload);
+   cloudStatus="offline";updateSyncUI();return false;
+  }).catch(function(){cloudStatus="offline";updateSyncUI();return false});
+ }
+ clearTimeout(cloudSyncTimer);
+ cloudSyncing=true;cloudStatus="saving";updateSyncUI();
+ var seqAtStart=cloudChangeSeq;
+ return fetch("/api/state",{method:"PUT",credentials:"same-origin",
+  headers:{"Content-Type":"application/json","Accept":"application/json"},
+  body:JSON.stringify({state:store,base_version:cloudVersion})})
+ .then(function(res){
+  cloudSyncing=false;
+  if(res.status===200){
+   return res.json().then(function(data){
+    if(data&&typeof data.version==="number")cloudVersion=data.version;
+    else cloudVersion=(cloudVersion||0)+1;
+    cloudAdoptedOnce=true;
+    if(cloudChangeSeq!==seqAtStart){cloudDirty=true;cloudScheduleSync()}
+    else{cloudDirty=false;cloudStatus="saved";updateSyncUI()}
+    return true;
+   });
+  }
+  cloudDirty=true;
+  if(res.status===409){
+   return cloudFetchState().then(function(r2){
+    if(r2.status===200)return r2.json().then(function(payload){
+     showCloudConflict(payload);return false});
+    cloudStatus="offline";updateSyncUI();return false;
+   }).catch(function(){cloudStatus="offline";updateSyncUI();return false});
+  }
+  if(res.status===401||res.status===403){
+   cloudAuthed=false;cloudStatus="ready";updateSyncUI();cloudLockUI();
+   return false;
+  }
+  cloudStatus="offline";updateSyncUI();
+  return false;
+ }).catch(function(){
+  cloudSyncing=false;cloudDirty=true;
+  cloudStatus="offline";updateSyncUI();
+  return false;
+ });
+}
+function cloudLogin(password){
+ return fetch("/api/login",{method:"POST",credentials:"same-origin",
+  headers:{"Content-Type":"application/json","Accept":"application/json"},
+  body:JSON.stringify({password:password})})
+ .then(function(res){
+  if(res.status===401||res.status===403)return "bad";
+  if(res.status!==200)return "unavailable";
+  cloudMode="cloud";cloudAuthed=true;
+  return cloudFetchState().then(function(r2){
+   if(r2.status===200)return r2.json().then(function(payload){
+    return handleCloudPayload(payload).then(function(){return "ok"})});
+   if(r2.status===401||r2.status===403){cloudAuthed=false;return "bad"}
+   cloudStatus="offline";updateSyncUI();cloudUnlockUI();
+   return "ok";
+  }).catch(function(){
+   cloudStatus="offline";updateSyncUI();cloudUnlockUI();
+   return "ok";
+  });
+ }).catch(function(){return "unavailable"});
+}
+function cloudLogout(){
+ var flush=(cloudDirty&&cloudAuthed&&!cloudConflict)
+  ?Promise.race([cloudPutNow(),new Promise(function(r){setTimeout(r,3000)})])
+  :Promise.resolve();
+ return flush.then(function(){
+  return fetch("/api/logout",{method:"POST",credentials:"same-origin",
+   headers:{"Accept":"application/json"}}).catch(function(){});
+ }).then(function(){cloudAuthed=false;cloudStatus="ready";updateSyncUI()});
+}
+window.addEventListener("online",function(){
+ if(cloudMode==="cloud"&&cloudAuthed&&cloudDirty&&!cloudConflict)cloudPutNow();
+ else if(cloudMode==="local"&&cloudBootRetryable)cloudBoot();
+});
+window.__alarzCloud={
+ mode:function(){return cloudMode},
+ boot:function(){return cloudBoot()},
+ login:function(password){return cloudLogin(password)},
+ logout:function(){return cloudLogout()},
+ setLocalFallback:function(){cloudLocalFallback(false)}
+};
 var lang=store.lang;
 function t(k){return (STR[lang]&&STR[lang][k])||STR.ar[k]||k}
 
@@ -836,7 +1112,6 @@ function blankClient(){return{name:"",contact:"",phone:"",email:"",address:"",ma
    burned unsaved numbers (no saved quotations → next is DEV-YYYY-001).
    After that the counter is authoritative, so deletions of saved
    quotations cannot lower it. */
-var numberingMigratedThisLoad=false;
 function parseQuoteNumber(number){
  var m=/^DEV-(\d{4})-(\d+)$/i.exec(String(number||"").trim());
  return m?{year:+m[1],seq:+m[2]}:null;
@@ -1045,6 +1320,7 @@ function applyLang(){
  $("assignSearch").placeholder=t("searchPh");
  updateBasisUI();
  renderClientSelect();renderFilters();renderProducts();renderLines();renderTotals();renderQuotes();renderLearned();renderDevis();
+ updateSyncUI();
 }
 function showView(name){
  ["Editor","Preview","Quotes","Settings"].forEach(function(v){$("view"+v).classList.toggle("hidden",v!==name)});
@@ -1687,8 +1963,24 @@ document.querySelectorAll("[data-close]").forEach(function(b){
 });
 document.querySelectorAll(".modal-back").forEach(function(m){
  m.addEventListener("click",function(e){
+  if(m.id==="conflictModal")return; /* choice required, default = reload cloud */
   if(e.target===m){m.classList.remove("open");pickerQueue=[];focusBarcode()}
  });
+});
+$("btnConflictReload").addEventListener("click",function(){
+ if(!cloudConflict)return;
+ var payload=cloudConflict;cloudConflict=null;
+ $("conflictModal").classList.remove("open");
+ cloudAdoptedOnce=true;
+ adoptStore(payload.state);
+ cloudVersion=payload.version;cloudDirty=false;cloudStatus="saved";
+ updateSyncUI();toast(t("cloudReloaded"));focusBarcode();
+});
+$("btnConflictOverwrite").addEventListener("click",function(){
+ if(!cloudConflict)return;
+ cloudVersion=cloudConflict.version;cloudConflict=null;
+ $("conflictModal").classList.remove("open");
+ cloudDirty=true;cloudPutNow();focusBarcode();
 });
 
 /* ---------- settings ---------- */
@@ -1945,14 +2237,17 @@ $("langFr").addEventListener("click",function(){lang="fr";store.lang=lang;saveSt
 refreshLogos();
 syncInputs();
 applyLang();
+appInitDone=true;
 </script>
 <script>
 "use strict";
 /* ---------- password gate ----------
-   Simple page password (chosen by the owner): the entered password is
-   hashed with SHA-256 and compared to the stored hash only — the
-   plaintext password is never embedded in this page. A correct entry
-   is remembered on this device until the lock button is pressed. */
+   Cloud mode: the password is checked by the server (POST /api/login,
+   session cookie) and the lock button logs out server-side. Local mode
+   (no API): simple page password — the entered password is hashed with
+   SHA-256 and compared to the stored hash only; the plaintext password
+   is never embedded in this page. A correct entry is remembered on this
+   device until the lock button is pressed. */
 (function(){
  var GATE_HASH="f7298948225be27bf643ab6ac049c6bf953ab0d6a9513786a49692941142169b";
  var GATE_KEY="alarz_unlocked";
@@ -2068,23 +2363,52 @@ applyLang();
   return sha256Fallback(s);
  }
 
+ function showError(){
+  error.classList.remove("hidden");
+  card.classList.remove("shake");
+  void card.offsetWidth;
+  card.classList.add("shake");
+  input.select();
+  try{input.focus()}catch(e){}
+ }
+ function localCheck(){
+  return sha256Hex(input.value).then(function(hex){
+   if(hex===GATE_HASH){unlock();return}
+   showError();
+  }).catch(function(){error.classList.remove("hidden")});
+ }
+ function submitGate(){
+  var cloud=window.__alarzCloud;
+  if(cloud&&cloud.mode()==="unknown"){
+   /* Boot probe still running: wait for it, then decide cloud vs local. */
+   return cloud.boot().then(function(){
+    if(document.documentElement.classList.contains("alarz-unlocked"))return;
+    return submitGate();
+   });
+  }
+  if(cloud&&cloud.mode()==="cloud"){
+   return cloud.login(input.value).then(function(result){
+    if(result==="ok"){
+     if(!document.documentElement.classList.contains("alarz-unlocked"))unlock();
+     else input.value="";
+     return;
+    }
+    if(result==="unavailable"){
+     /* API vanished mid-flight: never block work, fall back to local. */
+     cloud.setLocalFallback();
+     return localCheck();
+    }
+    showError();
+   });
+  }
+  return localCheck();
+ }
  form.addEventListener("submit",function(ev){
   ev.preventDefault();
   if(submit.disabled)return;
   submit.disabled=true;
-  sha256Hex(input.value).then(function(hex){
-   submit.disabled=false;
-   if(hex===GATE_HASH){unlock();return}
-   error.classList.remove("hidden");
-   card.classList.remove("shake");
-   void card.offsetWidth;
-   card.classList.add("shake");
-   input.select();
-   try{input.focus()}catch(e){}
-  }).catch(function(){
-   submit.disabled=false;
-   error.classList.remove("hidden");
-  });
+  Promise.resolve(submitGate()).then(function(){submit.disabled=false},
+   function(){submit.disabled=false;error.classList.remove("hidden")});
  });
  input.addEventListener("input",function(){error.classList.add("hidden")});
  eye.addEventListener("click",function(){
@@ -2097,9 +2421,26 @@ applyLang();
    :"إظهار كلمة المرور / Afficher le mot de passe");
   try{input.focus()}catch(e){}
  });
- if(lockBtn)lockBtn.addEventListener("click",lock);
+ if(lockBtn)lockBtn.addEventListener("click",function(){
+  var cloud=window.__alarzCloud;
+  if(cloud&&cloud.mode()==="cloud"){
+   lockBtn.disabled=true;
+   cloud.logout().then(function(){lockBtn.disabled=false;lock()},
+    function(){lockBtn.disabled=false;lock()});
+   return;
+  }
+  lock();
+ });
 
+ window.__alarzGate={
+  unlockUI:unlock,
+  lockUI:lock,
+  refreshUI:function(){applyState(false)}
+ };
  applyState(true);
+ /* Probe the cloud API: 200 loads cloud state, 401 keeps this gate for
+    server login, no API falls back to the local behaviour above. */
+ if(window.__alarzCloud)window.__alarzCloud.boot();
 })();
 </script>
 </body>
