@@ -101,6 +101,25 @@ header img{height:64px;width:auto}
 .toast{position:fixed;top:14px;inset-inline:0;display:none;justify-content:center;z-index:120;padding:0 16px;pointer-events:none}
 .toast.show{display:flex}
 .toast div{background:var(--ink);color:#fff;border-radius:999px;padding:12px 22px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.3);text-align:center}
+.clienthead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:5px}
+.clienthead label{margin:0}
+.newclientbtn{background:#fff;color:var(--rose);border:2px solid var(--rose);border-radius:999px;padding:8px 14px;font-weight:900;min-height:44px;white-space:nowrap}
+.newclientbtn:active{background:var(--blush2)}
+.clienthint{font-size:12.5px;color:var(--mut);margin-top:6px}
+.selectedinfo{display:none;margin-top:8px;background:#ecfdf5;border:1.5px solid #86efac;color:#166534;border-radius:12px;padding:9px 12px;font-size:13.5px;font-weight:700}
+.selectedinfo.show{display:block}
+.clientresults{display:none;margin-top:8px;border:1.5px solid var(--line);border-radius:14px;background:#fff;max-height:340px;overflow:auto}
+.clientresults.open{display:block}
+.citem{display:block;width:100%;text-align:start;background:#fff;border:0;border-bottom:1px solid var(--blush2);padding:11px 12px;min-height:56px}
+.citem:last-child{border-bottom:0}
+.citem:active{background:var(--blush)}
+.citem b{display:block;font-size:15px;line-height:1.3;color:var(--ink)}
+.citem .cmeta{display:block;font-size:12.5px;color:var(--mut);margin-top:3px;line-height:1.45;overflow-wrap:anywhere}
+.cid{display:inline-block;background:var(--blush2);color:var(--rose);border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:800;direction:ltr}
+.cnew{display:inline-block;background:#fef3c7;color:#92400e;border:1px solid var(--gold2);border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:800}
+.cmore{padding:10px 12px;font-size:12.5px;color:var(--mut);text-align:center;background:var(--blush)}
+.dupwarn{display:none;background:#fff7e0;border:1.5px solid var(--gold2);color:#7c4a03;border-radius:12px;padding:11px 12px;font-size:13.5px;font-weight:700;margin-bottom:12px;line-height:1.6}
+.dupwarn.show{display:block}
 .viewlines{font-size:14.5px;line-height:1.9;white-space:pre-wrap;background:var(--blush);border-radius:14px;padding:14px;margin-bottom:16px;direction:ltr;text-align:left}
 </style>
 </head>
@@ -131,12 +150,22 @@ header img{height:64px;width:auto}
 
   <section class="card">
     <h2 id="tClientH">بيانات الطلب</h2>
-    <div class="grid2">
-      <div class="field"><label id="lRep" for="rep">اسم المندوب</label><input id="rep" autocomplete="name"></div>
-      <div class="field"><label id="lClient" for="client">اسم العميل <span class="req">*</span></label><input id="client" list="clientList" autocomplete="off"><datalist id="clientList"></datalist></div>
-      <div class="field"><label id="lPhone" for="phone">تليفون العميل</label><input id="phone" type="tel" inputmode="tel" dir="ltr" style="text-align:start"></div>
-      <div class="field"><label id="lAddr" for="addr">العنوان</label><input id="addr" autocomplete="off"></div>
+    <div class="field"><label id="lRep" for="rep">اسم المندوب</label><input id="rep" autocomplete="name"></div>
+    <div class="field" style="margin-top:12px">
+      <div class="clienthead">
+        <label id="lClient" for="client">العميل <span class="req">*</span></label>
+        <button type="button" class="newclientbtn" id="newClientBtn">+ عميل جديد</button>
+      </div>
+      <input id="client" autocomplete="off" placeholder="ابحث بالاسم أو التليفون أو الكود CO…">
+      <div class="clienthint" id="clientHint"></div>
+      <div class="selectedinfo" id="selectedInfo" role="status"></div>
+      <div class="clientresults" id="clientResults" role="listbox" aria-label="Clients"></div>
     </div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="field"><label id="lPhone" for="phone">تليفون العميل</label><input id="phone" type="tel" inputmode="tel" dir="ltr" style="text-align:start"></div>
+      <div class="field"><label id="lMatricule" for="matricule">الماتريكيل (MF)</label><input id="matricule" autocomplete="off" dir="ltr" style="text-align:start"></div>
+    </div>
+    <div class="field" style="margin-top:12px"><label id="lAddr" for="addr">العنوان</label><input id="addr" autocomplete="off"></div>
     <div class="field" style="margin-top:12px"><label id="lNotes" for="notes">ملاحظات</label><textarea id="notes" rows="2"></textarea></div>
     <p style="margin:12px 0 0"><span id="lOrderNo">رقم الطلب:</span> <span class="ordernum" id="orderNo">—</span></p>
   </section>
@@ -193,6 +222,21 @@ header img{height:64px;width:auto}
   </div>
 </div></div>
 
+<div class="overlay" id="newClientBox"><div class="sheet">
+  <h3 id="ncTitle">عميل جديد</h3><div class="sub" id="ncSub">هيتحفظ ويظهر في قائمة العملاء في الطلبات الجاية</div>
+  <div class="dupwarn" id="ncDupWarn" role="alert"></div>
+  <div class="field"><label id="lNcName" for="ncName">اسم العميل <span class="req">*</span></label><input id="ncName" autocomplete="off"></div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="field"><label id="lNcPhone" for="ncPhone">تليفون العميل</label><input id="ncPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:start"></div>
+    <div class="field"><label id="lNcMatricule" for="ncMatricule">الماتريكيل (MF)</label><input id="ncMatricule" autocomplete="off" dir="ltr" style="text-align:start"></div>
+  </div>
+  <div class="field" style="margin-top:12px"><label id="lNcAddr" for="ncAddr">العنوان</label><input id="ncAddr" autocomplete="off"></div>
+  <div class="row" style="margin-top:16px">
+    <button class="cancelbtn" id="ncCancel">إلغاء</button>
+    <button class="confirmbtn" id="ncSave">حفظ العميل</button>
+  </div>
+</div></div>
+
 <div class="overlay" id="viewer"><div class="sheet">
   <h3 id="vwTitle"></h3><div class="sub" id="vwSub"></div>
   <div class="viewlines" id="vwBody"></div>
@@ -218,8 +262,8 @@ var REP_KEY = "alarz-commandes-rep";
 var LANG_KEY = "alarz-commandes-lang";
 
 var I18N = {
- ar:{dir:"rtl",title:"طلبات المندوب",subtitle:"AL ARZ Distribution — كميات فقط",local:"وضع محلي",cloud:"متصل بالكلاود",clientH:"بيانات الطلب",rep:"اسم المندوب",client:"اسم العميل",phone:"تليفون العميل",addr:"العنوان",notes:"ملاحظات",orderNo:"رقم الطلب:",pending:"يتحدد عند الإرسال أو الحفظ",addH:"إضافة منتجات",barcode:"امسح الباركود",barcodeHint:"اضرب الباركود بالقارئ وهيتضاف المنتج على طول",search:"ابحث بالاسم أو الكود",brand:"الماركة",cat:"الصنف",sub:"الصنف الفرعي",all:"الكل",products:"منتج",linesH:"منتجات الطلب",emptyLines:"لسه مفيش منتجات — امسح باركود أو اختار من القائمة",sumLines:"صنف",sumPieces:"إجمالي القطع",savedH:"الطلبات المحفوظة",emptySaved:"مفيش طلبات محفوظة لسه",newOrder:"طلب جديد",save:"حفظ",sendWa:"إرسال واتساب",shade:"اختار الدرجة",cancel:"إلغاء",addToOrder:"أضف للطلب",close:"قفل",view:"عرض",resend:"واتساب",duplicate:"تكرار",del:"حذف",pieces:"قطعة",linesWord:"صنف",needClient:"لازم تكتب اسم العميل الأول",needLines:"ضيف منتج واحد على الأقل",needRep:"اكتب اسم المندوب الأول",saved:"اتحفظ الطلب",sent:"اتفتح واتساب — دوس إرسال هناك",unknownCode:"الكود ده مش معروف: ",added:"اتضاف: ",delTitle:"تحذف الطلب ده؟",delSub:"الحذف نهائي ومش هيرجع",yesDel:"أيوه، احذف",no:"لأ",deleted:"اتحذف الطلب",duplicated:"اتكرر الطلب — عدّل وابعت",gateTitle:"طلبات المندوب",gateSub:"دخّل كلمة السر عشان تكمل",gateBtn:"دخول",gateWrong:"كلمة السر غلط، جرّب تاني",gateErr:"حصلت مشكلة في الاتصال، جرّب تاني",shades:"درجة",qty:"الكمية",conflict:"حصل تعديل من جهاز تاني — اتدمجت الطلبات واتحفظت",loadedOrder:"اتفتح الطلب للتعديل"},
- fr:{dir:"ltr",title:"Commandes du commercial",subtitle:"AL ARZ Distribution — quantités uniquement",local:"Mode local",cloud:"Connecté au cloud",clientH:"Informations de la commande",rep:"Nom du commercial",client:"Nom du client",phone:"Téléphone du client",addr:"Adresse",notes:"Notes",orderNo:"N° de commande :",pending:"attribué à l'envoi ou à l'enregistrement",addH:"Ajouter des produits",barcode:"Scanner le code-barres",barcodeHint:"Scannez le code-barres, le produit s'ajoute automatiquement",search:"Rechercher par nom ou code",brand:"Marque",cat:"Catégorie",sub:"Sous-catégorie",all:"Tout",products:"produits",linesH:"Produits de la commande",emptyLines:"Aucun produit — scannez un code-barres ou choisissez dans la liste",sumLines:"articles",sumPieces:"Total pièces",savedH:"Commandes enregistrées",emptySaved:"Aucune commande enregistrée",newOrder:"Nouvelle",save:"Enregistrer",sendWa:"Envoyer WhatsApp",shade:"Choisir la teinte",cancel:"Annuler",addToOrder:"Ajouter",close:"Fermer",view:"Voir",resend:"WhatsApp",duplicate:"Dupliquer",del:"Supprimer",pieces:"pièces",linesWord:"articles",needClient:"Saisissez d'abord le nom du client",needLines:"Ajoutez au moins un produit",needRep:"Saisissez d'abord le nom du commercial",saved:"Commande enregistrée",sent:"WhatsApp ouvert — appuyez sur Envoyer",unknownCode:"Code inconnu : ",added:"Ajouté : ",delTitle:"Supprimer cette commande ?",delSub:"La suppression est définitive",yesDel:"Oui, supprimer",no:"Non",deleted:"Commande supprimée",duplicated:"Commande dupliquée — modifiez et envoyez",gateTitle:"Commandes du commercial",gateSub:"Saisissez le mot de passe pour continuer",gateBtn:"Entrer",gateWrong:"Mot de passe incorrect, réessayez",gateErr:"Problème de connexion, réessayez",shades:"teintes",qty:"Quantité",conflict:"Modification depuis un autre appareil — commandes fusionnées",loadedOrder:"Commande ouverte pour modification"}
+ ar:{dir:"rtl",title:"طلبات المندوب",subtitle:"AL ARZ Distribution — كميات فقط",local:"وضع محلي",cloud:"متصل بالكلاود",clientH:"بيانات الطلب",rep:"اسم المندوب",client:"العميل",phone:"تليفون العميل",addr:"العنوان",notes:"ملاحظات",orderNo:"رقم الطلب:",pending:"يتحدد عند الإرسال أو الحفظ",addH:"إضافة منتجات",barcode:"امسح الباركود",barcodeHint:"اضرب الباركود بالقارئ وهيتضاف المنتج على طول",search:"ابحث بالاسم أو الكود",brand:"الماركة",cat:"الصنف",sub:"الصنف الفرعي",all:"الكل",products:"منتج",linesH:"منتجات الطلب",emptyLines:"لسه مفيش منتجات — امسح باركود أو اختار من القائمة",sumLines:"صنف",sumPieces:"إجمالي القطع",savedH:"الطلبات المحفوظة",emptySaved:"مفيش طلبات محفوظة لسه",newOrder:"طلب جديد",save:"حفظ",sendWa:"إرسال واتساب",shade:"اختار الدرجة",cancel:"إلغاء",addToOrder:"أضف للطلب",close:"قفل",view:"عرض",resend:"واتساب",duplicate:"تكرار",del:"حذف",pieces:"قطعة",linesWord:"صنف",needClient:"لازم تكتب اسم العميل الأول",needLines:"ضيف منتج واحد على الأقل",needRep:"اكتب اسم المندوب الأول",saved:"اتحفظ الطلب",sent:"اتفتح واتساب — دوس إرسال هناك",unknownCode:"الكود ده مش معروف: ",added:"اتضاف: ",delTitle:"تحذف الطلب ده؟",delSub:"الحذف نهائي ومش هيرجع",yesDel:"أيوه، احذف",no:"لأ",deleted:"اتحذف الطلب",duplicated:"اتكرر الطلب — عدّل وابعت",gateTitle:"طلبات المندوب",gateSub:"دخّل كلمة السر عشان تكمل",gateBtn:"دخول",gateWrong:"كلمة السر غلط، جرّب تاني",gateErr:"حصلت مشكلة في الاتصال، جرّب تاني",shades:"درجة",qty:"الكمية",conflict:"حصل تعديل من جهاز تاني — اتدمجت الطلبات واتحفظت",loadedOrder:"اتفتح الطلب للتعديل",clientSearchPh:"ابحث بالاسم أو التليفون أو الكود CO…",newClient:"+ عميل جديد",matricule:"الماتريكيل (MF)",clientsHint:"{erp} عميل من السيستم + {new} عميل جديد — اكتب للبحث واختار",noClientResults:"مفيش عميل مطابق — جرّب كلمة تانية أو ضيف عميل جديد",moreClients:"وفيه {n} كمان — كمّل كتابة عشان تضيّق البحث",newBadge:"جديد",selectedClient:"العميل المختار: ",ncTitle:"عميل جديد",ncSub:"هيتحفظ ويظهر في قائمة العملاء في الطلبات الجاية على كل الأجهزة",saveClient:"حفظ العميل",saveClientAnyway:"حفظ رغم التكرار",needClientName:"لازم تكتب اسم العميل",clientSaved:"اتحفظ العميل الجديد: ",dupWarn:"خد بالك: فيه عميل بنفس الاسم أصلًا ({who}). لو ده نفس العميل اقفل واختاره من القائمة، ولو عميل مختلف دوس حفظ مرة تانية."},
+ fr:{dir:"ltr",title:"Commandes du commercial",subtitle:"AL ARZ Distribution — quantités uniquement",local:"Mode local",cloud:"Connecté au cloud",clientH:"Informations de la commande",rep:"Nom du commercial",client:"Client",phone:"Téléphone du client",addr:"Adresse",notes:"Notes",orderNo:"N° de commande :",pending:"attribué à l'envoi ou à l'enregistrement",addH:"Ajouter des produits",barcode:"Scanner le code-barres",barcodeHint:"Scannez le code-barres, le produit s'ajoute automatiquement",search:"Rechercher par nom ou code",brand:"Marque",cat:"Catégorie",sub:"Sous-catégorie",all:"Tout",products:"produits",linesH:"Produits de la commande",emptyLines:"Aucun produit — scannez un code-barres ou choisissez dans la liste",sumLines:"articles",sumPieces:"Total pièces",savedH:"Commandes enregistrées",emptySaved:"Aucune commande enregistrée",newOrder:"Nouvelle",save:"Enregistrer",sendWa:"Envoyer WhatsApp",shade:"Choisir la teinte",cancel:"Annuler",addToOrder:"Ajouter",close:"Fermer",view:"Voir",resend:"WhatsApp",duplicate:"Dupliquer",del:"Supprimer",pieces:"pièces",linesWord:"articles",needClient:"Saisissez d'abord le nom du client",needLines:"Ajoutez au moins un produit",needRep:"Saisissez d'abord le nom du commercial",saved:"Commande enregistrée",sent:"WhatsApp ouvert — appuyez sur Envoyer",unknownCode:"Code inconnu : ",added:"Ajouté : ",delTitle:"Supprimer cette commande ?",delSub:"La suppression est définitive",yesDel:"Oui, supprimer",no:"Non",deleted:"Commande supprimée",duplicated:"Commande dupliquée — modifiez et envoyez",gateTitle:"Commandes du commercial",gateSub:"Saisissez le mot de passe pour continuer",gateBtn:"Entrer",gateWrong:"Mot de passe incorrect, réessayez",gateErr:"Problème de connexion, réessayez",shades:"teintes",qty:"Quantité",conflict:"Modification depuis un autre appareil — commandes fusionnées",loadedOrder:"Commande ouverte pour modification",clientSearchPh:"Rechercher par nom, téléphone ou code CO…",newClient:"+ Nouveau client",matricule:"Matricule fiscal (MF)",clientsHint:"{erp} clients du système + {new} nouveaux — tapez pour rechercher",noClientResults:"Aucun client correspondant — essayez autre chose ou ajoutez un nouveau client",moreClients:"Et {n} de plus — continuez à taper pour affiner",newBadge:"Nouveau",selectedClient:"Client sélectionné : ",ncTitle:"Nouveau client",ncSub:"Il sera enregistré et apparaîtra dans la liste des clients sur tous les appareils",saveClient:"Enregistrer le client",saveClientAnyway:"Enregistrer malgré le doublon",needClientName:"Saisissez le nom du client",clientSaved:"Nouveau client enregistré : ",dupWarn:"Attention : un client avec le même nom existe déjà ({who}). Si c'est le même, fermez et choisissez-le dans la liste ; sinon appuyez encore sur Enregistrer."}
 };
 var lang = "ar";
 try{ lang = localStorage.getItem(LANG_KEY) || "ar"; }catch(e){}
@@ -272,8 +316,12 @@ function findByCode(raw){
 /* ---- store ---- */
 var store = {orders:[], counter:0, clients:[]};
 var cloudMode = false, baseVersion = null, saveTimer = null;
+var selectedClient = null; // {id, name, isNew} — ERP client or saved new client
+var clientMatches = [];
+var dupConfirmed = false;
 function loadLocal(){
   try{ var raw = localStorage.getItem(LS_KEY); if(raw){ var d = JSON.parse(raw); if(d && d.orders) store = d; } }catch(e){}
+  normalizeStore();
 }
 function persistLocal(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); }catch(e){} }
 function persist(){
@@ -292,6 +340,13 @@ function pushCloud(retry){
         var ids = {}; remote.orders.forEach(function(o){ ids[o.id]=1; });
         store.orders.forEach(function(o){ if(!ids[o.id]) remote.orders.push(o); });
         remote.counter = Math.max(remote.counter||0, store.counter||0);
+        var ckeys = {};
+        remote.clients = (remote.clients||[]).map(normalizeClient).filter(function(c){ return !!c; });
+        remote.clients.forEach(function(c){ ckeys[clientKey(c)] = 1; });
+        (store.clients||[]).forEach(function(c0){
+          var c = normalizeClient(c0);
+          if(c && !ckeys[clientKey(c)]){ remote.clients.push(c); ckeys[clientKey(c)] = 1; }
+        });
         store = remote; baseVersion = d.version;
         renderSaved(); fillClients(); toast(t("conflict"));
         pushCloud(true);
@@ -308,7 +363,7 @@ function initCloud(){
   }).then(function(d){
     if(!d) return;
     cloudMode = true; baseVersion = d.version;
-    if(d.state && d.state.orders){ store = d.state; persistLocal(); }
+    if(d.state && d.state.orders){ store = d.state; normalizeStore(); persistLocal(); }
     setBadge(); renderSaved(); fillClients();
   }).catch(function(){
     cloudMode = false; setBadge();
@@ -332,7 +387,7 @@ function doLogin(){
   }).then(function(d){
     if(!d) return;
     baseVersion = d.version;
-    if(d.state && d.state.orders){ store = d.state; persistLocal(); }
+    if(d.state && d.state.orders){ store = d.state; normalizeStore(); persistLocal(); }
     $("gate").classList.remove("open"); $("gateMsg").textContent="";
     renderSaved(); fillClients();
   }).catch(function(){ $("gateMsg").textContent = t("gateErr"); });
@@ -520,8 +575,12 @@ function buildMessage(o){
   msg += "Commande : " + o.number + "\n";
   msg += "Date : " + dateStr + "\n";
   if(o.rep) msg += "Commercial : " + o.rep + "\n";
-  msg += "Client : " + o.client + "\n";
+  var clientLabel = o.client;
+  if(o.clientId) clientLabel += " (" + o.clientId + ")";
+  else if(o.clientIsNew) clientLabel += " (Nouveau client)";
+  msg += "Client : " + clientLabel + "\n";
   if(o.phone) msg += "Tél : " + o.phone + "\n";
+  if(o.matricule) msg += "Matricule : " + o.matricule + "\n";
   if(o.address) msg += "Adresse : " + o.address + "\n";
   msg += "------------------------------\n";
   o.lines.forEach(function(l,i){
@@ -541,7 +600,10 @@ function collectOrder(){
     date: new Date().toISOString(),
     rep: $("rep").value.trim(),
     client: $("client").value.trim(),
+    clientId: selectedClient ? (selectedClient.id || "") : "",
+    clientIsNew: selectedClient ? !!selectedClient.isNew : false,
     phone: $("phone").value.trim(),
+    matricule: $("matricule").value.trim(),
     address: $("addr").value.trim(),
     notes: $("notes").value.trim(),
     lines: JSON.parse(JSON.stringify(lines))
@@ -558,7 +620,7 @@ function saveOrder(){
   var found = false;
   store.orders = store.orders.map(function(x){ if(x.id===o.id){ found=true; return o; } return x; });
   if(!found) store.orders.unshift(o);
-  if(o.client && store.clients.indexOf(o.client)<0) store.clients.push(o.client);
+  rememberClient(o);
   editingId = o.id;
   persist(); renderSaved(); fillClients(); renderOrderNo();
   return o;
@@ -576,19 +638,225 @@ $("waBtn").addEventListener("click", function(){
 });
 $("newBtn").addEventListener("click", function(){
   lines = []; currentNumber = null; editingId = null;
-  $("client").value=""; $("phone").value=""; $("addr").value=""; $("notes").value="";
+  $("client").value=""; $("phone").value=""; $("addr").value=""; $("notes").value=""; $("matricule").value="";
+  selectedClient = null; renderSelectedInfo(); $("clientResults").classList.remove("open");
   $("scanMsg").textContent="";
   renderLines(); renderOrderNo();
   window.scrollTo({top:0, behavior:"smooth"});
 });
 
 /* ---- saved orders ---- */
-function fillClients(){
-  var names = {};
-  (store.clients||[]).forEach(function(c){ names[c]=1; });
-  store.orders.forEach(function(o){ if(o.client) names[o.client]=1; });
-  $("clientList").innerHTML = Object.keys(names).sort().map(function(c){ return '<option value="'+esc(c)+'">'; }).join("");
+/* ---- clients: ERP clients + saved new clients, both in store.clients.
+   The ERP list is seeded into the authenticated cloud state (never shipped
+   in this page), so it only reaches the rep after login; new clients added
+   here join the same cloud-synced list. ---- */
+function normText(s){
+  s = String(s==null?"":s).toLowerCase();
+  if(s.normalize) s = s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  return s.replace(/^[^a-z0-9\u0600-\u06ff]+/,"").replace(/\s+/g," ").trim();
 }
+function digitsOnly(s){ return String(s||"").replace(/\D/g,""); }
+function normalizeClient(c){
+  if(typeof c === "string") c = {name:c, isNew:true};
+  if(!c || !String(c.name||"").trim()) return null;
+  return {id:String(c.id||"").trim(), name:String(c.name).trim(),
+    phone:String(c.phone||"").trim(), address:String(c.address||"").trim(),
+    matricule:String(c.matricule||"").trim(), isNew:!!(c.isNew||c["new"]),
+    createdAt:c.createdAt||null};
+}
+function clientKey(c){
+  if(c.id) return "id:" + c.id.toUpperCase();
+  return "name:" + normText(c.name) + "|" + digitsOnly(c.phone);
+}
+function normalizeStore(){
+  if(!store || typeof store!=="object") store = {orders:[], counter:0, clients:[]};
+  if(!Array.isArray(store.orders)) store.orders = [];
+  if(typeof store.counter!=="number") store.counter = 0;
+  var seen = {}, out = [];
+  (Array.isArray(store.clients)?store.clients:[]).forEach(function(c0){
+    var c = normalizeClient(c0);
+    if(c && !seen[clientKey(c)]){ seen[clientKey(c)] = 1; out.push(c); }
+  });
+  // clients remembered from past orders (older saves kept names only in orders)
+  store.orders.forEach(function(o){
+    if(o.client && !findClientByName(o.client, out)){
+      var c = normalizeClient({id:o.clientId||"", name:o.client, phone:o.phone,
+        address:o.address, matricule:o.matricule, isNew:!o.clientId});
+      if(c && !seen[clientKey(c)]){ seen[clientKey(c)] = 1; out.push(c); }
+    }
+  });
+  store.clients = out;
+}
+function findClientByName(name, list){
+  var n = normText(name), hit = null;
+  (list||[]).forEach(function(c){ if(!hit && normText(c.name)===n) hit = c; });
+  return hit;
+}
+function allClients(){
+  var list = (store.clients||[]).map(normalizeClient).filter(function(c){ return !!c; });
+  list.sort(function(a,b){
+    if(!!a.isNew !== !!b.isNew) return a.isNew ? -1 : 1;
+    return normText(a.name) < normText(b.name) ? -1 : 1;
+  });
+  return list;
+}
+function findDuplicates(name){
+  var n = normText(name);
+  if(!n) return [];
+  return allClients().filter(function(c){ return normText(c.name)===n; });
+}
+function fillClients(){
+  normalizeStore();
+  var all = allClients();
+  var news = all.filter(function(c){ return c.isNew; }).length;
+  $("clientHint").textContent = t("clientsHint")
+    .replace("{erp}", all.length - news).replace("{new}", news);
+  if($("clientResults").classList.contains("open")) renderClientResults();
+}
+function renderSelectedInfo(){
+  var box = $("selectedInfo");
+  if(!selectedClient){ box.className = "selectedinfo"; box.textContent = ""; return; }
+  box.className = "selectedinfo show";
+  box.textContent = "✓ " + t("selectedClient") + selectedClient.name +
+    (selectedClient.id ? " (" + selectedClient.id + ")" : " — " + t("newBadge"));
+}
+function selectClient(c){
+  selectedClient = {id:c.id||"", name:c.name, isNew:!!c.isNew};
+  $("client").value = c.name;
+  $("phone").value = c.phone || "";
+  $("addr").value = c.address || "";
+  $("matricule").value = c.matricule || "";
+  $("clientResults").classList.remove("open");
+  renderSelectedInfo();
+}
+function clientScore(c, q, qd){
+  var name = normText(c.name);
+  if(q && c.id && c.id.toLowerCase()===q) return 0;
+  if(q && name.indexOf(q)===0) return 1;
+  if(q && name.indexOf(q)>0) return 2;
+  if(qd && digitsOnly(c.phone).indexOf(qd)>=0) return 3;
+  return 4;
+}
+function renderClientResults(){
+  var q = normText($("client").value), qd = digitsOnly($("client").value);
+  var list = allClients().filter(function(c){
+    if(!q && !qd) return true;
+    if(q && normText(c.name).indexOf(q)>=0) return true;
+    if(q && c.id && c.id.toLowerCase().indexOf(q)>=0) return true;
+    if(q && c.matricule && normText(c.matricule).indexOf(q)>=0) return true;
+    if(qd.length>=3 && digitsOnly(c.phone).indexOf(qd)>=0) return true;
+    return false;
+  });
+  list.sort(function(a,b){
+    var d = clientScore(a,q,qd) - clientScore(b,q,qd);
+    if(d) return d;
+    if(!!a.isNew !== !!b.isNew) return a.isNew ? -1 : 1;
+    return normText(a.name) < normText(b.name) ? -1 : 1;
+  });
+  clientMatches = list.slice(0,40);
+  var box = $("clientResults");
+  if(!list.length){
+    box.innerHTML = '<div class="cmore">'+esc(t("noClientResults"))+'</div>';
+  }else{
+    box.innerHTML = clientMatches.map(function(c,i){
+      var meta = [];
+      if(c.id) meta.push('<span class="cid">'+esc(c.id)+'</span>');
+      if(c.isNew) meta.push('<span class="cnew">'+esc(t("newBadge"))+'</span>');
+      if(c.phone) meta.push('<span dir="ltr">'+esc(c.phone)+'</span>');
+      if(c.address) meta.push(esc(c.address));
+      return '<button type="button" class="citem" role="option" data-ci="'+i+'"><b>'+esc(c.name)+'</b>'+
+        '<span class="cmeta">'+meta.join(" • ")+'</span></button>';
+    }).join("") + (list.length>clientMatches.length
+      ? '<div class="cmore">'+esc(t("moreClients").replace("{n}", list.length-clientMatches.length))+'</div>' : "");
+  }
+  box.classList.add("open");
+}
+$("client").addEventListener("input", function(){
+  if(selectedClient && normText($("client").value)!==normText(selectedClient.name)){
+    selectedClient = null; renderSelectedInfo();
+  }
+  renderClientResults();
+});
+$("client").addEventListener("focus", renderClientResults);
+$("client").addEventListener("keydown", function(e){
+  if(e.key==="Escape") $("clientResults").classList.remove("open");
+  if(e.key==="Enter" && clientMatches.length===1){ e.preventDefault(); selectClient(clientMatches[0]); }
+});
+$("clientResults").addEventListener("click", function(e){
+  var b = e.target.closest("[data-ci]"); if(!b) return;
+  var c = clientMatches[parseInt(b.getAttribute("data-ci"),10)];
+  if(c) selectClient(c);
+});
+document.addEventListener("click", function(e){
+  if(!e.target.closest("#client,#clientResults,#newClientBtn"))
+    $("clientResults").classList.remove("open");
+});
+/* keep a manually typed / edited client for future orders */
+function rememberClient(o){
+  if(!o.client) return;
+  if(selectedClient && selectedClient.isNew){
+    var hit = null;
+    store.clients.forEach(function(c){
+      if(!hit && normText(c.name)===normText(selectedClient.name)) hit = c;
+    });
+    if(hit){ hit.name=o.client; hit.phone=o.phone; hit.address=o.address; hit.matricule=o.matricule; }
+    else store.clients.push({id:"",name:o.client,phone:o.phone,address:o.address,matricule:o.matricule,isNew:true,createdAt:new Date().toISOString()});
+    selectedClient.name = o.client;
+  }else if(!selectedClient && !findDuplicates(o.client).length){
+    store.clients.push({id:"",name:o.client,phone:o.phone,address:o.address,matricule:o.matricule,isNew:true,createdAt:new Date().toISOString()});
+    selectedClient = {id:"", name:o.client, isNew:true};
+    o.clientIsNew = true;
+    renderSelectedInfo();
+  }
+}
+/* ---- new client form ---- */
+function ncDupCheck(){
+  var name = $("ncName").value.trim();
+  var dups = name ? findDuplicates(name) : [];
+  var warn = $("ncDupWarn");
+  if(dups.length){
+    warn.textContent = t("dupWarn").replace("{who}",
+      dups.map(function(c){ return c.name + (c.id ? " ("+c.id+")" : ""); }).join("، "));
+    warn.classList.add("show");
+  }else{
+    warn.textContent = ""; warn.classList.remove("show");
+  }
+  return dups;
+}
+$("newClientBtn").addEventListener("click", function(){
+  var typed = $("client").value.trim();
+  $("ncName").value = (typed && !selectedClient) ? typed : "";
+  $("ncPhone").value = ""; $("ncAddr").value = ""; $("ncMatricule").value = "";
+  dupConfirmed = false; $("ncSave").textContent = t("saveClient");
+  ncDupCheck();
+  $("clientResults").classList.remove("open");
+  $("newClientBox").classList.add("open");
+  setTimeout(function(){ $("ncName").focus(); }, 100);
+});
+$("ncName").addEventListener("input", function(){
+  dupConfirmed = false; $("ncSave").textContent = t("saveClient"); ncDupCheck();
+});
+$("ncCancel").addEventListener("click", function(){ $("newClientBox").classList.remove("open"); });
+$("ncSave").addEventListener("click", function(){
+  var name = $("ncName").value.trim();
+  if(!name){ toast(t("needClientName")); $("ncName").focus(); return; }
+  var dups = ncDupCheck();
+  if(dups.length && !dupConfirmed){
+    dupConfirmed = true;
+    $("ncSave").textContent = t("saveClientAnyway");
+    $("ncDupWarn").scrollIntoView({behavior:"smooth", block:"center"});
+    return;
+  }
+  var c = {id:"", name:name, phone:$("ncPhone").value.trim(),
+    address:$("ncAddr").value.trim(), matricule:$("ncMatricule").value.trim(),
+    isNew:true, createdAt:new Date().toISOString()};
+  store.clients.push(c);
+  persist();
+  fillClients();
+  selectClient(c);
+  $("newClientBox").classList.remove("open");
+  toast(t("clientSaved") + name);
+});
 function fmtDate(iso){
   var d = new Date(iso);
   return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()+" "+
@@ -624,7 +892,16 @@ $("saved").addEventListener("click", function(e){
   if(act==="dup"){
     lines = JSON.parse(JSON.stringify(o.lines));
     currentNumber = null; editingId = null;
-    $("client").value=o.client||""; $("phone").value=o.phone||""; $("addr").value=o.address||""; $("notes").value=o.notes||"";
+    $("client").value=o.client||""; $("phone").value=o.phone||""; $("addr").value=o.address||""; $("notes").value=o.notes||""; $("matricule").value=o.matricule||"";
+    var cmatch = null;
+    allClients().forEach(function(c){
+      if(cmatch) return;
+      if(o.clientId && c.id===o.clientId) cmatch = c;
+      else if(!o.clientId && normText(c.name)===normText(o.client)) cmatch = c;
+    });
+    selectedClient = cmatch ? {id:cmatch.id||"", name:cmatch.name, isNew:!!cmatch.isNew}
+      : (o.client && o.clientIsNew ? {id:"", name:o.client, isNew:true} : null);
+    renderSelectedInfo(); $("clientResults").classList.remove("open");
     if(o.rep) $("rep").value=o.rep;
     renderLines(); renderOrderNo();
     window.scrollTo({top:0,behavior:"smooth"});
@@ -649,7 +926,7 @@ $("cfYes").addEventListener("click", function(){
   }
   pendingDelete=null; $("confirmBox").classList.remove("open");
 });
-["picker","viewer","confirmBox"].forEach(function(id){
+["picker","viewer","confirmBox","newClientBox"].forEach(function(id){
   $(id).addEventListener("click", function(e){ if(e.target===$(id)) $(id).classList.remove("open"); });
 });
 
@@ -676,6 +953,15 @@ function applyLang(){
   $("lRep").textContent=t("rep");
   $("lClient").innerHTML=esc(t("client"))+' <span class="req">*</span>';
   $("lPhone").textContent=t("phone"); $("lAddr").textContent=t("addr"); $("lNotes").textContent=t("notes");
+  $("lMatricule").textContent=t("matricule");
+  $("client").placeholder=t("clientSearchPh");
+  $("newClientBtn").textContent=t("newClient");
+  $("ncTitle").textContent=t("ncTitle"); $("ncSub").textContent=t("ncSub");
+  $("lNcName").innerHTML=esc(t("client"))+' <span class="req">*</span>';
+  $("lNcPhone").textContent=t("phone"); $("lNcAddr").textContent=t("addr"); $("lNcMatricule").textContent=t("matricule");
+  $("ncCancel").textContent=t("cancel");
+  if(!dupConfirmed) $("ncSave").textContent=t("saveClient");
+  fillClients(); renderSelectedInfo();
   $("lOrderNo").textContent=t("orderNo");
   $("tAddH").textContent=t("addH"); $("lBarcode").textContent=t("barcode"); $("tBarcodeHint").textContent=t("barcodeHint");
   $("lSearch").textContent=t("search"); $("lBrand").textContent=t("brand"); $("lCat").textContent=t("cat"); $("lSub").textContent=t("sub");
