@@ -1,0 +1,13 @@
+name = "alarz-devis"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "alarz-devis-db"
+database_id = "2d270fef-f9ef-43b0-afc0-47375bdd0dc8"
