@@ -113,7 +113,9 @@ textarea.inp{resize:vertical}
 .icon-btn:hover{border-color:var(--gold);color:var(--text)}
 .lines-head,.line-row{display:grid;grid-template-columns:minmax(190px,1.7fr) 92px 122px 92px 118px 44px;gap:10px;align-items:center}
 .lines-head{font-size:12px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;padding:8px 4px;border-bottom:2px solid var(--accent)}
-.line-row{padding:12px 4px;border-bottom:1px solid var(--border)}
+.line-row{padding:12px 4px;border-bottom:1px solid var(--border);scroll-margin-top:96px;transition:background .3s ease,box-shadow .3s ease}
+.line-row.just-added{background:color-mix(in srgb,var(--accent) 13%,var(--surface));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--gold) 65%,transparent);border-radius:12px}
+@media(prefers-reduced-motion:reduce){.line-row{transition:none}}
 .line-row .lname{font-weight:700;line-height:1.35}
 .line-row .lmeta{font-size:12px;color:var(--dim);margin-top:2px;line-height:1.5}
 .line-row .inp{padding:8px 9px;min-height:40px;text-align:center}
@@ -438,7 +440,7 @@ try{
     <div class="empty hidden" id="prodEmpty" data-i18n="noResults">لا توجد منتجات مطابقة — جرّب تخفيف الفلاتر.</div>
   </div>
 
-  <div class="card">
+  <div class="card" id="linesCard">
     <h2 data-i18n="lines">بنود العرض</h2>
     <p class="sub" id="linesSubEl">الكمية والسعر والخصم لكل سطر — السعر TTC شامل الضريبة وقابل للتعديل، بدون إضافة ضريبة.</p>
     <div class="lines-head" aria-hidden="true">
@@ -1149,8 +1151,9 @@ function addLine(p,variation,silent,opts){
  opts=opts||{};
  var info=varInfo(p,variation);
  var code=opts.code||(info?info.code:(variation?"":(p.sku||"")));
- var ex=cur.lines.find(function(l){return String(l.productId)===String(p.id)&&(l.variation||"")===(variation||"")});
- if(ex){
+ var idx=cur.lines.findIndex(function(l){return String(l.productId)===String(p.id)&&(l.variation||"")===(variation||"")});
+ if(idx>=0){
+  var ex=cur.lines[idx];
   ex.qty+=1;
   if(code&&!ex.code)ex.code=code;
   if(!ex.sku)ex.sku=p.sku||"";
@@ -1161,10 +1164,63 @@ function addLine(p,variation,silent,opts){
   cur.lines.push({productId:p.id,name:p.name,brand:p.brand||"",sku:p.sku||"",code:code,variation:variation||"",
    qty:1,unitPrice:isHt()?round3(priceTTC/(1+TVA_RATE)):priceTTC,discount:0,
    stock:info?info.stock:(p.stock||0),priceRange:info?null:catalogRange(p)});
+  idx=cur.lines.length-1;
   if(!silent)toast(t("added")+" · "+p.name+(variation?" — "+variation:""));
  }
  persistDraft();renderLines();renderTotals();renderDevis();
+ return idx;
 }
+
+/* Barcode scanning flow: after a scan the page goes down to the lines so
+   the scanned product is visible, while focus returns to the barcode
+   field up top WITHOUT scrolling back up — the next scan can be fired
+   immediately while still looking at the lines. Clicking empty space
+   (outside any field/button/select/link) also returns focus to the
+   barcode field, again without moving the page; clicking a real control
+   keeps focus there until the user clicks empty space again. */
+var lastAddedLine=-1,highlightTimer=null;
+function focusBarcode(){
+ if(!document.documentElement.classList.contains("alarz-unlocked"))return;
+ if($("viewEditor").classList.contains("hidden"))return;
+ if(document.querySelector(".modal-back.open"))return;
+ var inp=$("barcodeInp");
+ if(inp){try{inp.focus({preventScroll:true})}catch(e){inp.focus()}}
+}
+function revealAddedLine(idx){
+ if(idx==null||idx<0||idx>=cur.lines.length)idx=cur.lines.length-1;
+ if(idx<0)return;
+ lastAddedLine=idx;
+ clearTimeout(highlightTimer);
+ var row=document.querySelector('[data-line-row="'+idx+'"]');
+ if(row)row.classList.add("just-added");
+ highlightTimer=setTimeout(function(){
+  lastAddedLine=-1;
+  var r=document.querySelector(".line-row.just-added");
+  if(r)r.classList.remove("just-added");
+ },2200);
+ requestAnimationFrame(function(){
+  focusBarcode();
+  var target=document.querySelector('[data-line-row="'+idx+'"]')||$("linesCard");
+  if(target){
+   var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+   target.scrollIntoView({behavior:reduce?"auto":"smooth",block:target.id==="linesCard"?"start":"center"});
+  }
+  focusBarcode();
+ });
+}
+document.addEventListener("click",function(e){
+ if(!document.documentElement.classList.contains("alarz-unlocked"))return;
+ if($("viewEditor").classList.contains("hidden"))return;
+ if(document.querySelector(".modal-back.open"))return;
+ var target=e.target;
+ if(!target||!target.closest)return;
+ var lab=target.closest("label");
+ if(lab&&(lab.htmlFor||lab.querySelector("input,select,textarea,button")))return;
+ if(target.closest("input,textarea,select,button,a,[contenteditable='true'],[role='button']"))return;
+ var sel=window.getSelection?window.getSelection():null;
+ if(sel&&!sel.isCollapsed)return;
+ focusBarcode();
+});
 function matchingVarQuery(p){
  var q=$("searchInp").value.trim().toLowerCase();
  if(!q)return"";
@@ -1175,8 +1231,8 @@ function matchingVarQuery(p){
  return hit?q:"";
 }
 function addProductFlow(p){
- if((p.variations||[]).length){pickerQueue=[];openPicker(p,false,matchingVarQuery(p))}
- else addLine(p,"");
+ if((p.variations||[]).length){pickerQueue=[];openPicker(p,false,matchingVarQuery(p));return null}
+ return addLine(p,"");
 }
 function openPicker(p,fromQueue,initialQ){
  pickerProduct=p;
@@ -1213,18 +1269,23 @@ function renderVarGrid(q){
 $("varSearch").addEventListener("input",function(){renderVarGrid(this.value)});
 $("varGrid").addEventListener("click",function(e){
  var b=e.target.closest("[data-var]");if(!b||!pickerProduct)return;
- addLine(pickerProduct,b.getAttribute("data-var"));
- nextInQueue();
+ var idx=addLine(pickerProduct,b.getAttribute("data-var"));
+ if(!nextInQueue())revealAddedLine(idx);
 });
 $("btnAddAllVar").addEventListener("click",function(){
  if(!pickerProduct)return;
- pickerProduct.variations.forEach(function(v){addLine(pickerProduct,v,true)});
+ var firstIdx=null;
+ pickerProduct.variations.forEach(function(v){
+  var i=addLine(pickerProduct,v,true);
+  if(firstIdx===null)firstIdx=i;
+ });
  toast(t("added")+" · "+pickerProduct.variations.length+" "+t("shades"));
- nextInQueue();
+ if(!nextInQueue())revealAddedLine(firstIdx);
 });
 function nextInQueue(){
- if(pickerQueue.length){var nxt=pickerQueue.shift();openPicker(nxt,true)}
- else $("varModal").classList.remove("open");
+ if(pickerQueue.length){var nxt=pickerQueue.shift();openPicker(nxt,true);return true}
+ $("varModal").classList.remove("open");
+ return false;
 }
 
 /* ---------- barcode ---------- */
@@ -1234,7 +1295,9 @@ $("barcodeInp").addEventListener("keydown",function(e){
  var code=this.value.trim();if(!code)return;
  this.value="";
  handleBarcode(code);
- if(!$("unknownModal").classList.contains("open")&&!$("varModal").classList.contains("open"))this.focus();
+ /* Stay where the scan took us (the lines): refocus without scrolling up.
+    If a picker/linking modal opened, focus belongs to the modal. */
+ if(!$("unknownModal").classList.contains("open")&&!$("varModal").classList.contains("open"))focusBarcode();
 });
 function handleBarcode(code){
  code=String(code||"").trim();
@@ -1244,16 +1307,20 @@ function handleBarcode(code){
  var hit=CODE_INDEX[norm];
  if(hit){
   var vp=store.products.find(function(x){return String(x.sku).trim()===hit.productSku})||productById(hit.productId);
-  if(vp){addLine(vp,hit.variation);return}
+  if(vp){revealAddedLine(addLine(vp,hit.variation));return}
  }
  /* 2) product SKU (or single-product code) -> add, or open shade picker */
  var p=store.products.find(function(x){return codeNorm(x.sku)===norm});
- if(p){addProductFlow(p);return}
+ if(p){
+  var idx=addProductFlow(p);
+  if(idx!==null)revealAddedLine(idx);
+  return;
+ }
  /* 3) code the user linked manually on this device */
  var learnedKey=Object.keys(store.learned).find(function(k){return codeNorm(k)===norm});
  if(learnedKey){
   var learned=store.learned[learnedKey],lp=productById(learned.productId);
-  if(lp){addLine(lp,learned.variation||"",false,{code:learnedKey});return}
+  if(lp){revealAddedLine(addLine(lp,learned.variation||"",false,{code:learnedKey}));return}
  }
  unknownCode=code;
  $("unknownCode").textContent=code;
@@ -1286,8 +1353,9 @@ $("btnAssign").addEventListener("click",function(){
  store.learned[unknownCode]={productId:p.id,variation:variation};
  saveStore();renderLearned();
  $("unknownModal").classList.remove("open");
- addLine(p,variation,true,{code:unknownCode});
+ var idx=addLine(p,variation,true,{code:unknownCode});
  toast(t("assigned")+" · "+p.name+(variation?" — "+variation:""));
+ revealAddedLine(idx);
 });
 
 /* ---------- lines + totals ---------- */
@@ -1296,7 +1364,7 @@ function renderLines(){
  $("linesEmpty").classList.toggle("hidden",cur.lines.length>0);
  $("linesBox").innerHTML=cur.lines.map(function(l,i){
   var warn=l.stock>0&&l.qty>l.stock?t("overStock"):(!(l.stock>0)?t("outOfStock"):"");
-  return'<div class="line-row">'+
+  return'<div class="line-row'+(i===lastAddedLine?" just-added":"")+'" data-line-row="'+i+'">'+
    '<div class="c-name"><div class="lname">'+esc(l.name)+(l.variation?' <span style="color:var(--dim);font-weight:500">— '+esc(l.variation)+"</span>":"")+"</div>"+
    '<div class="lmeta"><span class="num">'+esc(lineRef(l))+"</span>"+(l.brand?" · "+esc(l.brand):"")+
    " · "+esc(t("stock"))+' <span class="num">'+(l.stock||0)+"</span>"+
@@ -1325,6 +1393,7 @@ $("linesBox").addEventListener("change",function(e){
 });
 $("linesBox").addEventListener("click",function(e){
  var b=e.target.closest("[data-del-line]");if(!b)return;
+ if(+b.getAttribute("data-del-line")<=lastAddedLine)lastAddedLine=-1;
  cur.lines.splice(+b.getAttribute("data-del-line"),1);
  persistDraft();renderLines();renderTotals();renderDevis();
 });
@@ -1518,16 +1587,22 @@ function askConfirm(title,text,cb){
 }
 $("btnConfirmYes").addEventListener("click",function(){
  $("confirmModal").classList.remove("open");
- if(confirmCb)confirmCb();confirmCb=null;
+ if(confirmCb)confirmCb();confirmCb=null;focusBarcode();
 });
 document.querySelectorAll("[data-close]").forEach(function(b){
  b.addEventListener("click",function(){
   $(b.getAttribute("data-close")).classList.remove("open");
   if(b.getAttribute("data-close")==="varModal")pickerQueue=[];
+  /* The button that had focus is now hidden with its modal — hand focus
+     back to the barcode field (without moving the page) so scanning can
+     continue. No-op outside the editor view. */
+  focusBarcode();
  });
 });
 document.querySelectorAll(".modal-back").forEach(function(m){
- m.addEventListener("click",function(e){if(e.target===m){m.classList.remove("open");pickerQueue=[]}});
+ m.addEventListener("click",function(e){
+  if(e.target===m){m.classList.remove("open");pickerQueue=[];focusBarcode()}
+ });
 });
 
 /* ---------- settings ---------- */
@@ -1593,7 +1668,7 @@ $("btnSaveProduct").addEventListener("click",function(){
  if(pr>0)p.price=[pr];
  p.stock=Math.max(0,Math.round(+$("editStock").value||0));
  saveStore();renderProducts();renderFilters();
- $("editModal").classList.remove("open");toast(t("productSaved")+" · "+p.name);
+ $("editModal").classList.remove("open");toast(t("productSaved")+" · "+p.name);focusBarcode();
 });
 
 /* ---------- import CSV / XLSX / JSON ---------- */
