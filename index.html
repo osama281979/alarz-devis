@@ -177,65 +177,72 @@ textarea.inp{resize:vertical}
 .toast.err{background:var(--danger);color:#fff}
 .hidden{display:none!important}
 .learned-row{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding:9px 2px;flex-wrap:wrap}
-.devis-sheet{background:#fffafa;color:#2b1a20;direction:ltr;font-family:"IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif;box-shadow:0 24px 60px -24px rgba(148,40,76,.30),0 2px 10px rgba(148,40,76,.10);max-width:820px;margin:22px auto 0;padding:44px 48px;border-radius:4px}
-.devis-sheet table{border-collapse:collapse;width:100%}
+/* Fixed A4 form: the screen sheet is exactly A4 (210x297mm) with the same
+   10mm side margins as @page, so preview and print share one layout. */
+.devis-sheet{background:#fffafa;color:#2b1a20;direction:ltr;font-family:"IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif;box-shadow:0 24px 60px -24px rgba(148,40,76,.30),0 2px 10px rgba(148,40,76,.10);width:210mm;max-width:100%;min-height:297mm;margin:22px auto 0;padding:9mm 10mm 12mm;border-radius:4px;display:flex;flex-direction:column}
+.devis-sheet table{border-collapse:collapse;width:100%;table-layout:fixed}
 .devis-sheet thead{display:table-header-group}
-.devis-sheet tr{break-inside:avoid}
-.dv-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;align-items:flex-start}
-.dv-logo{height:128px;width:auto;display:block}
-.dv-activity{margin-top:10px;display:flex;align-items:center;gap:8px}
+.devis-sheet tfoot{display:none}
+.devis-sheet tr{break-inside:avoid;page-break-inside:avoid}
+.dv-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:flex-start}
+.dv-logo{height:70px;width:auto;max-width:100%;display:block}
+.dv-activity{margin-top:4px;display:flex;align-items:center;gap:8px}
 .dv-activity .dash{height:1px;width:28px;background:#8f6f35}
 .dv-activity span{font-size:10px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:#8f6f35}
-.dv-company{margin-top:14px;font-size:12.5px;line-height:1.65;color:#5f434e}
+.dv-company{margin-top:6px;font-size:11px;line-height:1.45;color:#5f434e}
 .dv-title{text-align:right}
-.dv-title .t{font-family:"Cormorant Garamond",serif;font-size:44px;font-weight:600;letter-spacing:.08em;line-height:1;color:#94284c}
-.dv-title .m{margin-top:8px;font-size:13px;line-height:1.65;color:#5f434e}
+.dv-title .t{font-family:"Cormorant Garamond",serif;font-size:36px;font-weight:600;letter-spacing:.08em;line-height:1;color:#94284c}
+.dv-title .m{margin-top:6px;font-size:12.5px;line-height:1.55;white-space:nowrap;color:#5f434e}
 .dv-title .m b{color:#94284c}
-.dv-rule{display:flex;align-items:center;gap:12px;margin-top:26px}
+.dv-rule{display:flex;align-items:center;gap:12px;margin-top:12px}
 .dv-rule .a{height:2px;flex:1;background:#94284c}
 .dv-rule .d{width:6px;height:6px;transform:rotate(45deg);background:#8f6f35}
 .dv-rule .b{height:1px;flex:1;background:#8f6f35}
-.dv-client{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;margin-top:26px}
+.dv-client{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;margin-top:12px}
 .dv-client .k{font-size:10.5px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:#8f6f35}
-.dv-client .n{font-family:"Cormorant Garamond",serif;font-size:25px;font-weight:600;color:#94284c;line-height:1.2;margin-top:5px}
-.dv-client .l{font-size:13px;line-height:1.65;color:#5f434e;margin-top:3px}
-.dv-terms{font-size:12.5px;line-height:1.7;color:#5f434e}
+.dv-client .n{font-family:"Cormorant Garamond",serif;font-size:20px;font-weight:600;color:#94284c;line-height:1.2;margin-top:4px}
+.dv-client .l{font-size:12px;line-height:1.45;color:#5f434e;margin-top:3px}
+.dv-terms{font-size:12px;line-height:1.6;justify-self:end;max-width:330px;color:#5f434e}
 .dv-terms b{color:#94284c}
-.dv-table{margin-top:30px;font-size:13px}
-.dv-table th{border-top:2px solid #94284c;border-bottom:2px solid #94284c;text-align:left;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#94284c;padding:10px 12px 10px 0;font-weight:700}
-.dv-table td{border-bottom:1px solid #efd8dd;padding:12px 12px 12px 0;vertical-align:top}
-.dv-table .r{text-align:right;padding-right:0;padding-left:12px}
-.dv-ref{color:#84606d;font-size:12px;word-break:break-all}
+.dv-table{margin-top:14px;font-size:12.5px}
+.dv-table th{border-top:2px solid #94284c;border-bottom:2px solid #94284c;text-align:left;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#94284c;padding:6px 10px 6px 0;font-weight:700;white-space:nowrap}
+.dv-table td{border-bottom:1px solid #efd8dd;padding:6px 10px 6px 0;vertical-align:top;line-height:1.35}
+.dv-table .r{text-align:right;padding-right:0;padding-left:10px;white-space:nowrap}
+.dv-ref{color:#84606d;font-size:11px;font-family:ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace;letter-spacing:-.02em;white-space:nowrap}
 .dv-name{font-weight:600}
-.dv-brand{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8f6f35;margin-top:2px}
+.dv-brand{display:inline-block;margin-left:7px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#8f6f35;line-height:1.35}
 .dv-ref-m{display:none}
-.dv-totals{display:flex;flex-wrap:wrap;justify-content:space-between;gap:30px;margin-top:24px;align-items:flex-start}
-.dv-words{max-width:380px;font-size:12.5px;line-height:1.65;color:#5f434e}
+.dv-closing{break-inside:avoid;page-break-inside:avoid}
+.dv-totals{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:30px;margin-top:12px;align-items:flex-start}
+.dv-words{max-width:380px;font-size:12px;line-height:1.55;color:#5f434e}
 .dv-words b{color:#94284c}
-.dv-words .w{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:17.5px;color:#94284c}
-.dv-sum{width:282px;font-size:13.5px}
-.dv-sum .row{display:flex;justify-content:space-between;padding:6px 0}
+.dv-words .w{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:16px;color:#94284c}
+.dv-sum{width:270px;font-size:13px}
+.dv-sum .row{display:flex;justify-content:space-between;padding:3.5px 0;white-space:nowrap}
 .dv-sum .row .lab{color:#5f434e}
 .dv-sum .sep{border-top:1px solid #efd8dd}
-.dv-sum .grand{border-top:2px solid #94284c;margin-top:8px;padding-top:12px;display:flex;justify-content:space-between;align-items:baseline}
+.dv-sum .grand{border-top:2px solid #94284c;margin-top:6px;padding-top:10px;display:flex;justify-content:space-between;align-items:baseline}
 .dv-sum .grand .lab{font-family:"Cormorant Garamond",serif;font-size:19px;font-weight:600;color:#94284c}
-.dv-sum .grand .val{font-family:"Cormorant Garamond",serif;font-size:25px;font-weight:700;color:#94284c}
-.dv-sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:48px;font-size:12.5px;color:#5f434e}
+.dv-sum .grand .val{font-family:"Cormorant Garamond",serif;font-size:23px;font-weight:700;color:#94284c}
+.dv-sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:20px;font-size:12px;color:#5f434e}
 .dv-sign .h{font-family:"Cormorant Garamond",serif;font-size:16.5px;font-weight:600;color:#94284c}
-.dv-sign .line{margin-top:54px;border-top:1px solid #e3c3cb;padding-top:8px}
-.dv-sign .line2{margin-top:38px;border-top:1px solid #e3c3cb;padding-top:8px}
-.dv-gterms{margin-top:40px;border-top:1px solid #efd8dd;padding-top:16px;font-size:11px;line-height:1.7;color:#84606d;white-space:pre-line}
-.dv-foot{margin-top:30px;border-top:1px solid #efd8dd;padding-top:16px;text-align:center}
-.dv-foot .fn{font-family:"Cormorant Garamond",serif;font-size:14.5px;font-weight:600;letter-spacing:.12em;color:#94284c}
-.dv-foot .fl{font-size:11px;line-height:1.7;color:#84606d;margin-top:4px}
-.dv-foot .fq{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#8a6572;margin-top:8px}
+.dv-sign .line{margin-top:28px;border-top:1px solid #e3c3cb;padding-top:8px}
+.dv-sign .line2{margin-top:14px;border-top:1px solid #e3c3cb;padding-top:8px}
+.dv-gterms{margin-top:24px;border-top:1px solid #efd8dd;padding-top:12px;font-size:10.5px;line-height:1.6;color:#84606d;white-space:pre-line}
+.dv-foot{margin-top:auto;border-top:1px solid #efd8dd;padding-top:7px;text-align:center}
+.dv-foot .fn{font-family:"Cormorant Garamond",serif;font-size:12.5px;font-weight:600;letter-spacing:.12em;color:#94284c;line-height:1.2}
+.dv-foot .fl{font-size:9.5px;line-height:1.4;color:#84606d;margin-top:2px}
 @media(max-width:640px){
- .devis-sheet{padding:26px 16px}
- .dv-logo{height:92px}
- .dv-title .t{font-size:34px}
- .dv-table{font-size:11px}
+ .devis-sheet{padding:22px 16px;min-height:0}
+ .dv-logo{height:64px}
+ .dv-title .t{font-size:30px}
+ .dv-title .m{white-space:normal}
+ .dv-client{grid-template-columns:1fr;gap:12px}
+ .dv-terms{justify-self:start}
+ .dv-totals{grid-template-columns:1fr;gap:16px}
+ .dv-table{font-size:11px;table-layout:auto}
  .dv-table th{font-size:9px;letter-spacing:.05em;padding:8px 6px 8px 0}
- .dv-table td{padding:9px 6px 9px 0}
+ .dv-table td{padding:7px 6px 7px 0}
  .dv-table .r{padding-left:6px}
  .dv-table .hide-m{display:none}
  .dv-ref-m{display:block;font-size:11px;color:#84606d;margin-top:2px;word-break:break-all}
@@ -280,14 +287,40 @@ html.alarz-unlocked #passwordGate{display:none!important}
 @media(prefers-reduced-motion:reduce){.gate-card.shake{animation:none}}
 @media(max-width:480px){.gate-card{padding:30px 22px 26px}.gate-logo img{height:78px}}
 @media print{html:not(.alarz-unlocked) body{display:none!important}}
+/* Fixed A4 print form. Side/top margins match the screen sheet padding
+   (10mm); the deeper bottom margin holds the fixed legal footer and the
+   page number. thead repeats on every page, rows never split, and the
+   closing block (totals + words + terms + signatures) is kept together:
+   a short quote fits one page, a long one ends with totals+signature
+   together on the last page — never a signature orphaned alone.
+   The tfoot spacer repeats on each page to reserve the fixed footer's
+   height so no row ever slides underneath it; the closing block carries
+   the same reserve as bottom padding for the last page. */
+@page{size:A4 portrait;margin:9mm 10mm 13mm;
+ @bottom-right{content:"Page " counter(page) " / " counter(pages);
+  font-family:"IBM Plex Sans Arabic","Segoe UI",sans-serif;font-size:9pt;color:#84606d}}
 @media print{
- @page{size:A4;margin:12mm 12mm 14mm}
  body{background:#fff!important;padding-bottom:0}
- .no-print{display:none!important}
- .wrap{padding:0;max-width:none}
- .devis-sheet{box-shadow:none!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border-radius:0}
+ .no-print,.modal-back,.toast,#passwordGate{display:none!important}
+ #viewEditor,#viewQuotes,#viewSettings{display:none!important}
+ #viewPreview{display:block!important}
+ .wrap{padding:0;max-width:none;margin:0}
+ .devis-sheet{display:block;box-shadow:none!important;width:100%!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;border-radius:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .dv-head,.dv-client{break-inside:avoid;page-break-inside:avoid}
+ .dv-client{break-after:avoid;page-break-after:avoid}
+ .dv-logo{height:70px}
+ .dv-title .t{font-size:36px}
+ .dv-table{font-size:12.5px;table-layout:fixed}
+ .dv-table th{font-size:10px;padding:6px 10px 6px 0}
+ .dv-table td{padding:6px 10px 6px 0}
+ .dv-table .r{padding-left:10px}
  .dv-table .hide-m{display:table-cell!important}
  .dv-ref-m{display:none!important}
+ .devis-sheet tfoot{display:table-footer-group}
+ .dv-foot-spacer td{border:0!important;padding:0!important;height:54px}
+ .dv-closing{padding-bottom:54px}
+ .dv-foot{position:fixed;left:0;right:0;bottom:0;margin:0;background:#fffafa}
+ a{text-decoration:none;color:inherit}
 }
 </style>
 <script>
@@ -606,7 +639,8 @@ try{
 <div class="modal-back" id="unknownModal" role="dialog" aria-modal="true">
   <div class="modal">
     <h3 data-i18n="unknownBarcode">باركود غير معروف</h3>
-    <p class="sub"><span class="num" id="unknownCode" style="font-weight:700"></span> — <span data-i18n="unknownHint">اربطه بمنتج ودرجة، وسيتذكّره النظام دائمًا.</span></p>
+    <p class="sub"><span class="num" id="unknownCode" style="font-weight:700;font-size:16px"></span> — <span data-i18n="unknownHint">اربطه بمنتج ودرجة، وسيتذكّره النظام دائمًا.</span></p>
+    <p class="sub hidden" id="unknownRawWrap" style="margin-top:-8px"><span data-i18n="receivedRaw">اللي وصل من القارئ</span> : <span class="num" id="unknownRaw" style="font-weight:600"></span></p>
     <label class="fl" data-i18n="searchLab">بحث</label>
     <input class="inp" id="assignSearch" autocomplete="off" style="margin-bottom:12px">
     <label class="fl" data-i18n="product">المنتج</label>
@@ -708,7 +742,7 @@ clientName:"اسم العميل / الشركة",contact:"الشخص المسؤو
 meta:"بيانات العرض",metaSub:"الرقم والتاريخ والصلاحية وشروط العرض.",number:"رقم العرض",date:"التاريخ",validity:"الصلاحية (يوم)",status:"الحالة",draft:"مسودة",sent:"مُرسل",accepted:"مقبول",
 paymentTerms:"شروط الدفع (بالفرنسية)",deliveryTerms:"شروط التسليم (بالفرنسية)",quoteNotes:"ملاحظات على العرض (بالفرنسية)",
 addProducts:"إضافة المنتجات",addSub:"امسح باركود الدرجة، أو اكتب SKU، أو ابحث، أو اختر بالصنف والماركة والصنف الفرعي.",
-barcode:"الباركود",barcodeHint:"امسح أو اكتب باركود الدرجة ثم Enter",skuLab:"SKU",skuHint:"اكتب SKU المنتج أو كود الدرجة ثم Enter",identLab:"المعرّف",identBarcode:"باركود",identSku:"SKU",identNote:"اللي يظهر في عمود Référence في العرض الفرنساوي — وخانة الإضافة تقبل الباركود والـSKU في الحالتين.",varCodes:"كود درجة",searchLab:"بحث",searchPh:"ابحث بالاسم، SKU، باركود الدرجة، الماركة، الصنف أو الدرجة…",
+barcode:"الباركود",barcodeHint:"امسح الباركود أو اكتبه ثم Enter — يقبل AZERTY وQWERTY",skuLab:"SKU",skuHint:"اكتب SKU المنتج أو كود الدرجة ثم Enter — يقبل AZERTY وQWERTY",identLab:"المعرّف",identBarcode:"باركود",identSku:"SKU",identNote:"اللي يظهر في عمود Référence في العرض الفرنساوي — وخانة الإضافة تقبل الباركود والـSKU في الحالتين.",varCodes:"كود درجة",searchLab:"بحث",searchPh:"ابحث بالاسم، SKU، باركود الدرجة، الماركة، الصنف أو الدرجة…",
 category:"الصنف",subcategory:"الصنف الفرعي",brand:"الماركة",type:"النوع",all:"الكل",single:"فردي",variable:"بدرجات / أنواع",
 inStockOnly:"المتوفر فقط",clearFilters:"مسح الفلاتر",results:"منتج",catalog:"منتج في الكتالوج",noResults:"لا توجد منتجات مطابقة — جرّب تخفيف الفلاتر.",
 add:"إضافة",chooseVar:"اختر الدرجة",addSelected:"إضافة المحدد",stock:"المخزون",shades:"درجة",edit:"تعديل",
@@ -736,7 +770,7 @@ importBtn:"استيراد ملف",imported:"تم الاستيراد",importFail:
 resetProducts:"استرجاع كتالوج السيستم الأصلي (81 منتج)",productsReset:"رجع الكتالوج الأصلي",
 learnedBarcodes:"باركودات محفوظة",learnedSub:"أكواد إضافية ربطتها بنفسك لأصناف مش في الكتالوج — درجات الكتالوج الـ411 معروفة أصلًا على أي جهاز.",
 learnedEmpty:"لا توجد باركودات مربوطة بعد.",forget:"نسيان",
-unknownBarcode:"باركود / SKU غير معروف",unknownHint:"اربطه بمنتج ودرجة، وسيتذكّره النظام دائمًا.",assign:"ربط وحفظ",
+unknownBarcode:"باركود / SKU غير معروف",unknownHint:"اربطه بمنتج ودرجة، وسيتذكّره النظام دائمًا.",receivedRaw:"اللي وصل من القارئ",assign:"ربط وحفظ",
 chooseVariation:"اختر الدرجة / النوع",searchVariation:"ابحث في الدرجات…",addAllVariations:"إضافة كل الدرجات",
 added:"أُضيف",incremented:"زادت الكمية",assigned:"اتربط الباركود واتضاف المنتج",
 editProduct:"تعديل المنتج",sku:"الباركود / SKU",priceTtc:"السعر TTC (DT)",saveProduct:"حفظ المنتج",productSaved:"اتحفظ المنتج",
@@ -752,7 +786,7 @@ clientName:"Nom du client / société",contact:"Personne de contact",phone:"Tél
 meta:"Informations du devis",metaSub:"Numéro, date, validité et conditions.",number:"N° du devis",date:"Date",validity:"Validité (jours)",status:"Statut",draft:"Brouillon",sent:"Envoyé",accepted:"Accepté",
 paymentTerms:"Conditions de paiement",deliveryTerms:"Conditions de livraison",quoteNotes:"Notes sur le devis",
 addProducts:"Ajouter des produits",addSub:"Scannez le code de la teinte, saisissez le SKU, recherchez, ou choisissez par catégorie, marque et sous-catégorie.",
-barcode:"Code-barres",barcodeHint:"Scannez ou saisissez le code de la teinte puis Entrée",skuLab:"SKU",skuHint:"Saisissez le SKU du produit ou le code de la teinte puis Entrée",identLab:"Identifiant",identBarcode:"Code-barres",identSku:"SKU",identNote:"Affiché dans la colonne Référence du devis ; le champ d'ajout accepte code-barres et SKU dans les deux modes.",varCodes:"codes de teintes",searchLab:"Recherche",searchPh:"Rechercher par nom, SKU, code de teinte, marque, catégorie ou teinte…",
+barcode:"Code-barres",barcodeHint:"Scannez ou saisissez le code puis Entrée — AZERTY et QWERTY acceptés",skuLab:"SKU",skuHint:"Saisissez le SKU ou le code de la teinte puis Entrée — AZERTY et QWERTY acceptés",identLab:"Identifiant",identBarcode:"Code-barres",identSku:"SKU",identNote:"Affiché dans la colonne Référence du devis ; le champ d'ajout accepte code-barres et SKU dans les deux modes.",varCodes:"codes de teintes",searchLab:"Recherche",searchPh:"Rechercher par nom, SKU, code de teinte, marque, catégorie ou teinte…",
 category:"Catégorie",subcategory:"Sous-catégorie",brand:"Marque",type:"Type",all:"Tous",single:"Simple",variable:"À variantes",
 inStockOnly:"En stock seulement",clearFilters:"Effacer les filtres",results:"produits",catalog:"produits au catalogue",noResults:"Aucun produit — allégez les filtres.",
 add:"Ajouter",chooseVar:"Choisir la teinte",addSelected:"Ajouter la sélection",stock:"Stock",shades:"teintes",edit:"Modifier",
@@ -780,7 +814,7 @@ importBtn:"Importer un fichier",imported:"Import terminé",importFail:"Fichier i
 resetProducts:"Restaurer le catalogue d'origine (81 produits)",productsReset:"Catalogue d'origine restauré",
 learnedBarcodes:"Codes mémorisés",learnedSub:"Codes supplémentaires associés par vous pour des articles hors catalogue — les 411 teintes du catalogue sont déjà connues sur tout appareil.",
 learnedEmpty:"Aucun code associé pour le moment.",forget:"Oublier",
-unknownBarcode:"Code-barres / SKU inconnu",unknownHint:"Associez-le à un produit et une teinte ; le système s'en souviendra.",assign:"Associer et mémoriser",
+unknownBarcode:"Code-barres / SKU inconnu",unknownHint:"Associez-le à un produit et une teinte ; le système s'en souviendra.",receivedRaw:"Reçu du lecteur",assign:"Associer et mémoriser",
 chooseVariation:"Choisir la teinte / variante",searchVariation:"Rechercher une teinte…",addAllVariations:"Ajouter toutes les teintes",
 added:"Ajouté",incremented:"Quantité augmentée",assigned:"Code associé et produit ajouté",
 editProduct:"Modifier le produit",sku:"Code-barres / SKU",priceTtc:"Prix TTC (DT)",saveProduct:"Enregistrer",productSaved:"Produit enregistré",
@@ -1192,15 +1226,106 @@ function catalogRange(p){var r=priceRange(p);if(!r)return null;
  return isHt()?[round3(r[0]/(1+TVA_RATE)),round3(r[1]/(1+TVA_RATE))]:r}
 
 /* ---------- variation codes + barcode/SKU identifier choice ---------- */
-function codeNorm(s){return String(s==null?"":s).trim().toUpperCase()}
-var DEFAULT_SKU_BY_ID={},DEFAULT_ID_BY_SKU={},CODE_INDEX={};
+function codeNorm(s){return String(s==null?"":s).replace(/[\u0000-\u001F\u007F]/g,"").trim().toUpperCase()}
+function codeLoose(s){return codeNorm(s).replace(/[\s\-_]+/g,"")}
+var DEFAULT_SKU_BY_ID={},DEFAULT_ID_BY_SKU={},CODE_INDEX={},CODE_LOOSE={};
 DEFAULT_PRODUCTS.forEach(function(p){DEFAULT_SKU_BY_ID[p.id]=p.sku;DEFAULT_ID_BY_SKU[p.sku]=p.id});
 Object.keys(VAR_CODES).forEach(function(sku){
  Object.keys(VAR_CODES[sku]).forEach(function(variation){
-  CODE_INDEX[codeNorm(VAR_CODES[sku][variation][0])]=
-   {productSku:sku,productId:DEFAULT_ID_BY_SKU[sku],variation:variation};
+  var hit={productSku:sku,productId:DEFAULT_ID_BY_SKU[sku],variation:variation};
+  CODE_INDEX[codeNorm(VAR_CODES[sku][variation][0])]=hit;
+  var loose=codeLoose(VAR_CODES[sku][variation][0]);
+  (CODE_LOOSE[loose]=CODE_LOOSE[loose]||[]).push(hit);
  });
 });
+/* Barcode scanners are keyboard wedges: a US-layout scanner on an AZERTY
+   (Tunisia/France) Windows sends the digit row as & é " ' ( - è _ ç à
+   instead of 1..0, the dash as ), the letter M as , or ?, and A/Q, Z/W
+   swapped. Every scan is therefore tried under several interpretations
+   (raw first, then AZERTY-decoded) and the first that matches the
+   catalogue wins — manual typing on either layout keeps working. */
+var AZERTY_DIGITS={"&":"1","\u00C9":"2",'\"':"3","'":"4","(":"5","-":"6","\u00C8":"7","_":"8","\u00C7":"9","\u00C0":"0"};
+function azertyDecode(s,mode){
+ return codeNorm(s).split("").map(function(ch){
+  if(mode==="full"||mode==="fullKeepDash"){
+   if(ch===")" )return "-";
+   if(ch===","||ch==="?")return "M";
+   if(ch==="A")return "Q"; if(ch==="Q")return "A";
+   if(ch==="Z")return "W"; if(ch==="W")return "Z";
+  }
+  if((mode==="keepDash"||mode==="fullKeepDash")&&ch==="-")return "-";
+  return AZERTY_DIGITS[ch]||ch;
+ }).join("");
+}
+function codeCandidates(raw){
+ var out=[],seen={};
+ [codeNorm(raw),azertyDecode(raw,"full"),azertyDecode(raw,"fullKeepDash"),
+  azertyDecode(raw,"digits"),azertyDecode(raw,"keepDash")]
+  .forEach(function(c){c=c.replace(/\s+/g,"");if(c&&!seen[c]){seen[c]=1;out.push(c)}});
+ return out;
+}
+/* What the code most likely is, for display / for remembering it: decode
+   only when the received text actually carries AZERTY scanner symbols. */
+function normalisedCode(raw){
+ var cands=codeCandidates(raw);
+ if(/[&\u00E9\"'(\u00E8_\u00E7\u00E0,?)]/i.test(String(raw||""))&&cands.length>1)return cands[1];
+ return cands[0]||"";
+}
+function ean13CheckDigit(first12){
+ var sum=0;
+ for(var i=0;i<12;i++)sum+=(+first12[i])*(i%2?3:1);
+ return String((10-(sum%10))%10);
+}
+function matchCandidate(cand,loose){
+ var key=loose?codeLoose(cand):codeNorm(cand);
+ var varHits=(loose?(CODE_LOOSE[key]||[]):(CODE_INDEX[key]?[CODE_INDEX[key]]:[]))
+  .map(function(hit){
+   var vp=store.products.find(function(x){return String(x.sku).trim()===hit.productSku})||productById(hit.productId);
+   return vp?{kind:"var",product:vp,variation:hit.variation}:null;
+  }).filter(Boolean);
+ if(varHits.length===1)return varHits[0];
+ if(varHits.length>1)return{ambiguous:true};
+ var skuHits=store.products.filter(function(x){
+  return (loose?codeLoose(x.sku):codeNorm(x.sku))===key});
+ if(skuHits.length===1)return{kind:"sku",product:skuHits[0],variation:""};
+ if(skuHits.length>1)return{ambiguous:true};
+ var learnedHits=Object.keys(store.learned||{}).filter(function(k){
+  return (loose?codeLoose(k):codeNorm(k))===key});
+ if(learnedHits.length===1){
+  var learned=store.learned[learnedHits[0]],lp=productById(learned.productId);
+  if(lp)return{kind:"learned",product:lp,variation:learned.variation||""};
+ }
+ if(learnedHits.length>1)return{ambiguous:true};
+ return null;
+}
+function findCodeMatch(raw){
+ var cands=codeCandidates(raw),i,m;
+ for(i=0;i<cands.length;i++){m=matchCandidate(cands[i],false);if(m)return m}
+ for(i=0;i<cands.length;i++){m=matchCandidate(cands[i],true);if(m)return m}
+ /* Numeric tolerance: leading zeros dropped/added, 12-digit UPC read
+    against a 13-digit EAN (prepend 0), and a code sent without its
+    check digit — accepted only when exactly one product matches. */
+ var found={},foundList=[];
+ cands.forEach(function(cand){
+  if(!/^\d+$/.test(cand))return;
+  var variants={},stripped=cand.replace(/^0+(?=\d)/,"");
+  [stripped,"0"+stripped,"00"+stripped].forEach(function(v){variants[v]=1});
+  if(cand.length===12){variants["0"+cand]=1;variants[cand+ean13CheckDigit(cand)]=1}
+  if(cand.length===11)variants["0"+cand+ean13CheckDigit("0"+cand)]=1;
+  if(cand.length===13&&cand[0]==="0")variants[cand.slice(1)]=1;
+  Object.keys(variants).forEach(function(v){
+   if(v===cand)return;
+   var mm=matchCandidate(v,false);
+   if(mm&&!mm.ambiguous){
+    var k=mm.kind+"|"+mm.product.id+"|"+(mm.variation||"");
+    if(!found[k]){found[k]=1;foundList.push(mm)}
+   }
+  });
+ });
+ if(foundList.length===1)return foundList[0];
+ if(foundList.length>1)return{ambiguous:true};
+ return null;
+}
 function varInfoFor(sku,id,variation){
  if(!variation)return null;
  var keys=[String(sku||"").trim(),DEFAULT_SKU_BY_ID[id]||""];
@@ -1637,41 +1762,88 @@ function nextInQueue(){
 }
 
 /* ---------- barcode ---------- */
-$("barcodeInp").addEventListener("keydown",function(e){
- if(e.key!=="Enter")return;
- e.preventDefault();
- var code=this.value.trim();if(!code)return;
- this.value="";
+/* Enter AND Tab suffixes submit (scanner configurations differ); the
+   field is cleared before handling so a fast next scan loses no chars. */
+function submitBarcodeField(inp){
+ var code=inp.value.trim();if(!code)return;
+ inp.value="";
  handleBarcode(code);
  /* Stay where the scan took us (the lines): refocus without scrolling up.
     If a picker/linking modal opened, focus belongs to the modal. */
  if(!$("unknownModal").classList.contains("open")&&!$("varModal").classList.contains("open"))focusBarcode();
+}
+$("barcodeInp").addEventListener("keydown",function(e){
+ if(e.key!=="Enter"&&e.key!=="Tab")return;
+ if(e.key==="Tab"&&!this.value.trim())return; /* plain Tab still navigates */
+ e.preventDefault();
+ submitBarcodeField(this);
 });
-function handleBarcode(code){
- code=String(code||"").trim();
- if(!code)return;
- var norm=codeNorm(code);
- /* 1) known variation code (barcode) -> exact product + shade, any device */
- var hit=CODE_INDEX[norm];
- if(hit){
-  var vp=store.products.find(function(x){return String(x.sku).trim()===hit.productSku})||productById(hit.productId);
-  if(vp){revealAddedLine(addLine(vp,hit.variation));return}
+$("barcodeInp").addEventListener("input",function(){
+ /* Wedge/paste that arrives with its terminator inside the value. */
+ if(/[\r\n\t]/.test(this.value)){
+  this.value=this.value.split(/[\r\n\t]/)[0];
+  submitBarcodeField(this);
  }
- /* 2) product SKU (or single-product code) -> add, or open shade picker */
- var p=store.products.find(function(x){return codeNorm(x.sku)===norm});
- if(p){
-  var idx=addProductFlow(p);
-  if(idx!==null)revealAddedLine(idx);
+});
+/* A scan fired while focus is NOT in a real field (body, a button, empty
+   space) is still captured: a rapid keystroke burst ending in Enter/Tab
+   is processed as a scan instead of being lost — or, worse, Enter
+   re-clicking the focused button. Slow human typing never triggers it,
+   and real fields/modals are left completely alone. */
+var scanBuf="",scanLastAt=0,scanStartedAt=0;
+document.addEventListener("keydown",function(e){
+ if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+ if(!document.documentElement.classList.contains("alarz-unlocked"))return;
+ if($("viewEditor").classList.contains("hidden"))return;
+ if(document.querySelector(".modal-back.open"))return;
+ var target=e.target;
+ if(target&&target.closest&&target.closest("input,textarea,select,[contenteditable='true']"))return;
+ if(e.key==="Shift"||e.key==="CapsLock")return;
+ var now=Date.now();
+ if(e.key==="Enter"||e.key==="Tab"){
+  var burst=scanBuf;
+  scanBuf="";
+  if(burst.length>=4&&now-scanLastAt<200&&
+     (scanStartedAt===0||(scanLastAt-scanStartedAt)/Math.max(1,burst.length-1)<=80)){
+   e.preventDefault();e.stopPropagation();
+   handleBarcode(burst);
+   if(!$("unknownModal").classList.contains("open")&&!$("varModal").classList.contains("open"))focusBarcode();
+  }
   return;
  }
- /* 3) code the user linked manually on this device */
- var learnedKey=Object.keys(store.learned).find(function(k){return codeNorm(k)===norm});
- if(learnedKey){
-  var learned=store.learned[learnedKey],lp=productById(learned.productId);
-  if(lp){revealAddedLine(addLine(lp,learned.variation||"",false,{code:learnedKey}));return}
+ if(e.key&&e.key.length===1){
+  if(now-scanLastAt>90||scanBuf.length>=48){scanBuf="";scanStartedAt=now}
+  if(!scanBuf)scanStartedAt=now;
+  scanBuf+=e.key;scanLastAt=now;
+ }else scanBuf="";
+},true);
+function handleBarcode(code){
+ code=String(code||"").replace(/[\u0000-\u001F\u007F]/g,"").trim();
+ if(!code)return;
+ var match=findCodeMatch(code);
+ if(match&&!match.ambiguous){
+  if(match.kind==="sku"){
+   var idx=addProductFlow(match.product);
+   if(idx!==null)revealAddedLine(idx);
+  }else{
+   revealAddedLine(addLine(match.product,match.variation||"",false,
+    match.kind==="learned"?{code:normalisedCode(code)}:null));
+  }
+  return;
  }
- unknownCode=code;
- $("unknownCode").textContent=code;
+ /* Unrecognised: show exactly what was received — the normalised code
+    big, and the raw scanner text under it when it differs — so the
+    digits can be checked against the label. Linking remembers the
+    normalised code, so the next scan of the same label just works. */
+ unknownCode=normalisedCode(code);
+ $("unknownCode").textContent=unknownCode;
+ var rawWrap=$("unknownRawWrap"),rawEl=$("unknownRaw");
+ if(rawWrap&&rawEl){
+  var showRaw=codeNorm(code)!==unknownCode||(match&&match.ambiguous);
+  rawEl.textContent=code+(match&&match.ambiguous
+   ?" — أكتر من منتج مطابق / plusieurs produits correspondent":"");
+  rawWrap.classList.toggle("hidden",!showRaw);
+ }
  $("assignSearch").value="";
  renderAssignList("");
  $("unknownModal").classList.add("open");
@@ -1798,12 +1970,17 @@ function renderDevis(){
    '<span class="dv-ref-m num">'+esc(lineRef(l))+"</span></td>"+
    '<td class="r num">'+l.qty+"</td>"+
    '<td class="r num" style="font-weight:600">'+fmt(l.unitPrice)+"</td>"+
-   (withTva?'<td class="r num hide-m" style="color:#84606d">19 %</td>':"")+
+   (withTva?'<td class="r num hide-m" style="color:#84606d">19%</td>':"")+
    '<td class="r num">'+(l.discount?String(l.discount).replace(".",",")+" %":"—")+"</td>"+
    '<td class="r num" style="font-weight:700;color:#94284c">'+fmt(lineTotal(l))+"</td></tr>";
  }).join("");
  var colCount=withTva?7:6;
  if(!cur.lines.length)rows='<tr><td colspan="'+colCount+'" style="text-align:center;color:#84606d;padding:32px">Aucun article</td></tr>';
+ /* Fixed column widths (table-layout:fixed): the 13-digit Référence and
+    the TVA rate never wrap, whatever the designation length. */
+ var cols=withTva
+  ?'<col style="width:22%"><col style="width:32%"><col style="width:7%"><col style="width:12%"><col style="width:8%"><col style="width:7%"><col style="width:12%">'
+  :'<col style="width:22%"><col style="width:40%"><col style="width:7%"><col style="width:12%"><col style="width:7%"><col style="width:12%">';
  var head='<th class="hide-m">Référence</th><th>Désignation</th><th class="r">Qté</th>'+
   '<th class="r">P.U. '+(ht?"HT":"TTC")+"</th>"+
   (withTva?'<th class="r hide-m">TVA</th>':"")+
@@ -1834,19 +2011,19 @@ function renderDevis(){
     (m.paymentTerms?"<div><b>Paiement :</b> "+esc(m.paymentTerms)+"</div>":"")+
     (m.deliveryTerms?"<div><b>Livraison :</b> "+esc(m.deliveryTerms)+"</div>":"")+
     "<div><b>Devise :</b> Dinar tunisien (DT)</div></div></section>"+
-  '<table class="dv-table"><thead><tr>'+head+"</tr></thead><tbody>"+rows+"</tbody></table>"+
-  '<section class="dv-totals"><div class="dv-words"><b>Arrêté le présent devis à la somme de :</b><br>'+
+  '<table class="dv-table"><colgroup>'+cols+'</colgroup><thead><tr>'+head+"</tr></thead><tbody>"+rows+"</tbody>"+
+  '<tfoot aria-hidden="true"><tr class="dv-foot-spacer"><td colspan="'+colCount+'"></td></tr></tfoot></table>'+
+  '<div class="dv-closing"><section class="dv-totals"><div class="dv-words"><b>Arrêté le présent devis à la somme de :</b><br>'+
    '<span class="w">'+esc(wordsText(tt))+"</span>"+
    (m.notes?'<p style="white-space:pre-line;margin:12px 0 0">'+esc(m.notes)+"</p>":"")+
   '</div><div class="dv-sum">'+sum+"</div></section>"+
   '<section class="dv-sign"><div><div class="h">Pour '+esc(s.companyName||"")+'</div><div class="line">Signature et cachet</div></div>'+
    '<div><div class="h">Bon pour accord</div><div style="font-size:11.5px;margin-top:4px">Date, signature et cachet du client</div>'+
    '<div class="line2">Signature</div></div></section>'+
-  (s.terms?'<p class="dv-gterms">'+esc(s.terms)+"</p>":"")+
+  (s.terms?'<p class="dv-gterms">'+esc(s.terms)+"</p>":"")+"</div>"+
   '<footer class="dv-foot"><div class="fn">'+esc((s.legalName||s.companyName||"").toUpperCase())+"</div>"+
    '<div class="fl">'+esc([s.address,s.matricule?"MF : "+s.matricule:"",s.rc?"RC : "+s.rc:"",
-     s.phone?"Tél : "+s.phone:"",s.email].filter(Boolean).join("  ·  "))+"</div>"+
-   '<div class="fq">Devis N° '+esc(cur.number||"")+"</div></footer>"+
+     s.phone?"Tél : "+s.phone:"",cur.number?"Devis N° "+cur.number:""].filter(Boolean).join("  ·  "))+"</div></footer>"+
  "</div>";
 }
 
@@ -1875,7 +2052,16 @@ $("btnSave").addEventListener("click",saveQuotation);
 $("btnSave2").addEventListener("click",saveQuotation);
 $("btnPreview").addEventListener("click",function(){showView("Preview")});
 $("btnBack").addEventListener("click",function(){showView("Editor")});
-function doPrint(){showView("Preview");setTimeout(function(){window.print()},250)}
+/* Print always renders the fixed A4 form fresh, and waits for fonts so
+   the layout that paginates is the final one (no reflow mid-print). */
+window.addEventListener("beforeprint",function(){renderDevis()});
+function doPrint(){
+ showView("Preview");renderDevis();
+ var done=false,go=function(){if(done)return;done=true;window.print()};
+ if(document.fonts&&document.fonts.ready)
+  document.fonts.ready.then(function(){setTimeout(go,60)});
+ setTimeout(go,700);
+}
 $("btnPrint").addEventListener("click",doPrint);
 $("btnPrint2").addEventListener("click",doPrint);
 $("btnNewTop").addEventListener("click",function(){
