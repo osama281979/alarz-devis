@@ -807,6 +807,10 @@ function loadStore(){
  store.learned=store.learned&&typeof store.learned==="object"?store.learned:{};
  store.settings=Object.assign({},DEFAULT_SETTINGS,store.settings||{});
  store.draft=store.draft||null;
+ /* Monotonic per-year quotation counter (last issued sequence). Seeded
+    from saved quotations + the current draft so numbers already seen on
+    this device are never issued again, even if never saved or deleted. */
+ seedNumberCounters();
 }
 function saveStore(){try{localStorage.setItem(LS_KEY,JSON.stringify(store))}catch(e){toast(t("importFail"),true)}}
 loadStore();
@@ -814,15 +818,56 @@ var lang=store.lang;
 function t(k){return (STR[lang]&&STR[lang][k])||STR.ar[k]||k}
 
 function blankClient(){return{name:"",contact:"",phone:"",email:"",address:"",matricule:"",notes:""}}
-function nextNumber(){
- var year=new Date().getFullYear(),max=0;
- store.quotations.forEach(function(q){var m=/^DEV-(\d{4})-(\d+)$/.exec(q.number||"");if(m&&+m[1]===year)max=Math.max(max,+m[2])});
- return "DEV-"+year+"-"+String(max+1).padStart(3,"0");
+
+/* ---------- quotation numbering: DEV-YYYY-NNN ----------
+   The old logic derived the next number from saved quotations only, so
+   pressing «عرض جديد» without saving the previous quotation (or after
+   deleting the highest one) produced the same number again. Now every
+   new quotation allocates from a persisted monotonic counter per year:
+   allocation is saved to localStorage immediately, before the draft is
+   replaced, so a number once shown is never reused on this device.
+   Saving / reopening never renumbers; duplicating allocates afresh;
+   deleting never lowers the counter; a manually typed higher number
+   advances the counter past it. The year prefix is the quotation
+   date's year at creation and the sequence restarts each year, as
+   before. */
+function parseQuoteNumber(number){
+ var m=/^DEV-(\d{4})-(\d+)$/i.exec(String(number||"").trim());
+ return m?{year:+m[1],seq:+m[2]}:null;
+}
+function observeQuoteNumber(number){
+ var p=parseQuoteNumber(number);
+ if(!p)return false;
+ if(!store.numberCounters||typeof store.numberCounters!=="object"||Array.isArray(store.numberCounters))
+  store.numberCounters={};
+ if(p.seq>(store.numberCounters[p.year]||0)){store.numberCounters[p.year]=p.seq;return true}
+ return false;
+}
+function seedNumberCounters(){
+ if(!store.numberCounters||typeof store.numberCounters!=="object"||Array.isArray(store.numberCounters))
+  store.numberCounters={};
+ Object.keys(store.numberCounters).forEach(function(y){
+  var v=Math.floor(+store.numberCounters[y]);
+  if(/^\d{4}$/.test(y)&&v>0)store.numberCounters[y]=v;
+  else delete store.numberCounters[y];
+ });
+ (store.quotations||[]).forEach(function(q){observeQuoteNumber(q&&q.number)});
+ if(store.draft)observeQuoteNumber(store.draft.number);
+}
+function allocateQuoteNumber(dateIso){
+ seedNumberCounters();
+ if(typeof cur!=="undefined"&&cur)observeQuoteNumber(cur.number);
+ var m=/^(\d{4})-/.exec(String(dateIso||""));
+ var year=m?+m[1]:new Date().getFullYear();
+ var seq=(store.numberCounters[year]||0)+1;
+ store.numberCounters[year]=seq;
+ saveStore();
+ return "DEV-"+year+"-"+String(seq).padStart(3,"0");
 }
 function blankQuote(){
- var s=store.settings;
- return{id:"",number:nextNumber(),status:"draft",client:blankClient(),
-  meta:{date:todayIso(),validityDays:+s.validityDays||30,globalDiscountType:"percent",globalDiscount:0,
+ var s=store.settings,date=todayIso();
+ return{id:"",number:allocateQuoteNumber(date),status:"draft",client:blankClient(),
+  meta:{date:date,validityDays:+s.validityDays||30,globalDiscountType:"percent",globalDiscount:0,
    priceBasis:"ttc",addTva:true,identMode:store.identMode==="sku"?"sku":"barcode",paymentTerms:s.paymentTerms||"",deliveryTerms:s.deliveryTerms||"",notes:""},
   lines:[]};
 }
@@ -837,6 +882,10 @@ function normalizeMeta(q){
 }
 var cur=normalizeMeta((store.draft&&store.draft.meta&&Array.isArray(store.draft.lines))?store.draft:blankQuote());
 var selected=new Set(), pickerProduct=null, pickerQueue=[], editProductId=null, unknownCode="", confirmCb=null;
+/* Persist the in-progress quotation right away: reloading the page
+   restores this same quotation and number instead of allocating a
+   fresh one. Only «+ عرض جديد» (or duplicating) allocates. */
+persistDraft();
 
 function persistDraft(){store.draft=cur;saveStore()}
 function productById(id){return store.products.find(function(p){return String(p.id)===String(id)})}
@@ -1012,7 +1061,13 @@ document.querySelectorAll("[data-bind]").forEach(function(el){
   cur[path[0]][path[1]]=el.value;persistDraft();renderDevis();
  });
 });
-$("metaNumber").addEventListener("input",function(){cur.number=this.value;persistDraft();renderDevis()});
+$("metaNumber").addEventListener("input",function(){
+ cur.number=this.value;
+ /* Manual edit stays allowed; a higher DEV-YYYY-NNN advances the
+    counter past it so the next new quotation cannot reuse it. */
+ observeQuoteNumber(cur.number);
+ persistDraft();renderDevis();
+});
 $("metaDate").addEventListener("input",function(){cur.meta.date=this.value;persistDraft();renderDevis()});
 $("metaValidity").addEventListener("input",function(){cur.meta.validityDays=+this.value||0;persistDraft();renderDevis()});
 $("metaStatus").addEventListener("change",function(){cur.status=this.value;persistDraft()});
@@ -1506,6 +1561,9 @@ function renderDevis(){
 function saveQuotation(){
  if(!cur.client.name.trim()){toast(t("clientRequired"),true);showView("Editor");return false}
  if(!cur.lines.length){toast(t("linesRequired"),true);showView("Editor");return false}
+ /* Saving keeps the quotation's number as-is; just make sure the
+    counter is at least this high (e.g. after a manual edit). */
+ observeQuoteNumber(cur.number);
  var copy=JSON.parse(JSON.stringify(cur));
  var _tt=computeTotals();copy.totalFinal=_tt.finalTotal;copy.totalLabel=_tt.finalLabel;delete copy.totalTtc;
  copy.updatedAt=new Date().toISOString();
@@ -1565,17 +1623,25 @@ $("quotesBox").addEventListener("click",function(e){
   var q=store.quotations.find(function(x){return x.id===open.getAttribute("data-open-q")});
   if(!q)return;
   cur=normalizeMeta(JSON.parse(JSON.stringify(q)));delete cur.totalTtc;delete cur.totalFinal;delete cur.totalLabel;delete cur.updatedAt;
+  /* Reopening keeps the original number — never renumber. */
+  observeQuoteNumber(cur.number);
   syncInputs();persistDraft();renderLines();renderTotals();renderDevis();showView("Editor");toast(t("opened")+" · "+cur.number);
  }else if(dup){
   var d=store.quotations.find(function(x){return x.id===dup.getAttribute("data-dup-q")});
   if(!d)return;
   var copy=JSON.parse(JSON.stringify(d));
-  copy.id=uid();copy.number=nextNumber();copy.status="draft";
-  normalizeMeta(copy);copy.meta.date=todayIso();copy.updatedAt=new Date().toISOString();
+  copy.id=uid();copy.status="draft";
+  normalizeMeta(copy);copy.meta.date=todayIso();
+  /* A duplicate is a new quotation: fresh next number for its date. */
+  copy.number=allocateQuoteNumber(copy.meta.date);
+  copy.updatedAt=new Date().toISOString();
   store.quotations.unshift(copy);saveStore();renderQuotes();toast(t("duplicated")+" · "+copy.number);
  }else if(del){
   var id=del.getAttribute("data-del-q");
   askConfirm(t("confirmDelete"),t("confirmDeleteText"),function(){
+   /* Deleting never frees the number: the counter stays where it is. */
+   var gone=store.quotations.find(function(x){return x.id===id});
+   if(gone)observeQuoteNumber(gone.number);
    store.quotations=store.quotations.filter(function(x){return x.id!==id});
    saveStore();renderQuotes();toast(t("deleted"));
   });
