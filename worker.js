@@ -297,9 +297,67 @@ async function handleApi(request, env) {
   }
 }
 
+
+// --- Sales rep orders API (/api/orders/*) ---
+const REP_COOKIE = "alarz_rep_session";
+const ORDERS_KEY = "orders-store";
+async function repAuthed(request, env) {
+  if (!env.REP_PASSWORD) return false;
+  const material = "alarz-rep-session:" + env.REP_PASSWORD;
+  const key = await crypto.subtle.importKey("raw", await sha256(material), {name:"HMAC",hash:"SHA-256"}, false, ["sign"]);
+  const token = readCookie(request, REP_COOKIE);
+  if (!token) return false;
+  const parts = token.split(".");
+  if (parts.length !== 3 || parts[0] !== "v1" || Number(parts[1]) < Date.now()) return false;
+  const expected = b64url(await crypto.subtle.sign("HMAC", key, enc.encode(parts[0]+"."+parts[1])));
+  return timingSafeEqual(enc.encode(expected), enc.encode(parts[2]));
+}
+async function handleOrders(request, env, path, method) {
+  if (path === "/api/orders/login" && method === "POST") {
+    if (!env.REP_PASSWORD || !env.DB) return json({error:"not_configured"},503);
+    let body; try { body = await request.json(); } catch(_) { return json({error:"bad_json"},400); }
+    const gate = await loginGate(env.DB, request);
+    if (gate.blocked) return json({error:"too_many_attempts"},429);
+    const [a,b] = await Promise.all([sha256(String(body?.password||"")), sha256(env.REP_PASSWORD)]);
+    if (!timingSafeEqual(a,b)) { await gate.recordFail(); return json({error:"wrong_password"},401); }
+    await gate.clearFails();
+    const exp = Date.now() + SESSION_DAYS*24*60*60*1000;
+    const key = await crypto.subtle.importKey("raw", await sha256("alarz-rep-session:"+env.REP_PASSWORD), {name:"HMAC",hash:"SHA-256"}, false, ["sign"]);
+    const payload = "v1."+exp;
+    const token = payload + "." + b64url(await crypto.subtle.sign("HMAC", key, enc.encode(payload)));
+    return json({ok:true},200,{"Set-Cookie": REP_COOKIE+"="+token+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+SESSION_DAYS*24*60*60});
+  }
+  if (path === "/api/orders/logout" && method === "POST")
+    return json({ok:true},200,{"Set-Cookie": REP_COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"});
+  if (path === "/api/orders/state" && (method === "GET" || method === "PUT")) {
+    if (!env.DB) return json({error:"db_not_configured"},503);
+    if (!(await repAuthed(request, env))) return json({error:"unauthorized"},401);
+    if (method === "GET") {
+      const row = await kvGet(env.DB, ORDERS_KEY);
+      if (!row) return json({state:null,version:0,updated_at:null});
+      const parsed = JSON.parse(row.value);
+      return json({state:parsed.state??null, version:parsed.version??0, updated_at:row.updated_at});
+    }
+    const raw = await request.text();
+    if (raw.length > MAX_STATE_BYTES) return json({error:"state_too_large"},413);
+    let body; try { body = JSON.parse(raw); } catch(_) { return json({error:"bad_json"},400); }
+    if (!body || typeof body.state !== "object" || body.state === null) return json({error:"state_must_be_object"},400);
+    const row = await kvGet(env.DB, ORDERS_KEY);
+    let cur = 0, curAt = null;
+    if (row) { curAt = row.updated_at; try { cur = JSON.parse(row.value).version ?? 0; } catch(_){} }
+    if (Number.isInteger(body.base_version) && body.base_version !== cur)
+      return json({error:"version_conflict",version:cur,updated_at:curAt},409);
+    const version = cur + 1;
+    const updatedAt = await kvPut(env.DB, ORDERS_KEY, JSON.stringify({state:body.state,version}));
+    return json({ok:true,version,updated_at:updatedAt});
+  }
+  return json({error:"not_found"},404);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/orders/")) return handleOrders(request, env, url.pathname.replace(/\/+$/,""), request.method.toUpperCase());
     if (url.pathname.startsWith("/api/")) return handleApi(request, env);
     return env.ASSETS.fetch(request);
   },
