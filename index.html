@@ -807,9 +807,8 @@ function loadStore(){
  store.learned=store.learned&&typeof store.learned==="object"?store.learned:{};
  store.settings=Object.assign({},DEFAULT_SETTINGS,store.settings||{});
  store.draft=store.draft||null;
- /* Monotonic per-year quotation counter (last issued sequence). Seeded
-    from saved quotations + the current draft so numbers already seen on
-    this device are never issued again, even if never saved or deleted. */
+ /* Per-year counter of the last SAVED/issued sequence. A draft only
+    previews counter+1; the number is consumed when it is saved. */
  seedNumberCounters();
 }
 function saveStore(){try{localStorage.setItem(LS_KEY,JSON.stringify(store))}catch(e){toast(t("importFail"),true)}}
@@ -820,17 +819,24 @@ function t(k){return (STR[lang]&&STR[lang][k])||STR.ar[k]||k}
 function blankClient(){return{name:"",contact:"",phone:"",email:"",address:"",matricule:"",notes:""}}
 
 /* ---------- quotation numbering: DEV-YYYY-NNN ----------
-   The old logic derived the next number from saved quotations only, so
-   pressing «عرض جديد» without saving the previous quotation (or after
-   deleting the highest one) produced the same number again. Now every
-   new quotation allocates from a persisted monotonic counter per year:
-   allocation is saved to localStorage immediately, before the draft is
-   replaced, so a number once shown is never reused on this device.
-   Saving / reopening never renumbers; duplicating allocates afresh;
-   deleting never lowers the counter; a manually typed higher number
-   advances the counter past it. The year prefix is the quotation
-   date's year at creation and the sequence restarts each year, as
-   before. */
+   Corrected rule: a new (or duplicated) draft only PREVIEWS the next
+   number — highest saved/issued sequence for the year + 1. Pressing
+   «+ عرض جديد» repeatedly without saving shows the same number every
+   time and burns nothing. The number is consumed only when that
+   quotation is actually saved: saving advances the persisted counter
+   to its number (so a manually typed higher number advances the
+   counter on save, not while typing). Reopening a saved quotation
+   keeps its original number; deleting a saved one never lowers the
+   counter. The year prefix is the quotation date's year at creation
+   and the sequence restarts each year, as before.
+   One-time migration (numberingV2): the previous build advanced the
+   counter as soon as a draft was created, so unsaved tests may have
+   inflated it. On first load under this rule the counter is recomputed
+   from the highest SAVED quotation number per year, recovering the
+   burned unsaved numbers (no saved quotations → next is DEV-YYYY-001).
+   After that the counter is authoritative, so deletions of saved
+   quotations cannot lower it. */
+var numberingMigratedThisLoad=false;
 function parseQuoteNumber(number){
  var m=/^DEV-(\d{4})-(\d+)$/i.exec(String(number||"").trim());
  return m?{year:+m[1],seq:+m[2]}:null;
@@ -846,27 +852,33 @@ function observeQuoteNumber(number){
 function seedNumberCounters(){
  if(!store.numberCounters||typeof store.numberCounters!=="object"||Array.isArray(store.numberCounters))
   store.numberCounters={};
+ if(!store.numberingV2){
+  /* Migration: ignore the possibly inflated counter (and any unsaved
+     draft number); only saved quotations count as issued. */
+  store.numberCounters={};
+  (store.quotations||[]).forEach(function(q){observeQuoteNumber(q&&q.number)});
+  store.numberingV2=true;
+  numberingMigratedThisLoad=true;
+  return;
+ }
  Object.keys(store.numberCounters).forEach(function(y){
   var v=Math.floor(+store.numberCounters[y]);
   if(/^\d{4}$/.test(y)&&v>0)store.numberCounters[y]=v;
   else delete store.numberCounters[y];
  });
  (store.quotations||[]).forEach(function(q){observeQuoteNumber(q&&q.number)});
- if(store.draft)observeQuoteNumber(store.draft.number);
 }
-function allocateQuoteNumber(dateIso){
+/* Preview only — never mutates or persists the counter. */
+function nextQuoteNumber(dateIso){
  seedNumberCounters();
- if(typeof cur!=="undefined"&&cur)observeQuoteNumber(cur.number);
  var m=/^(\d{4})-/.exec(String(dateIso||""));
  var year=m?+m[1]:new Date().getFullYear();
  var seq=(store.numberCounters[year]||0)+1;
- store.numberCounters[year]=seq;
- saveStore();
  return "DEV-"+year+"-"+String(seq).padStart(3,"0");
 }
 function blankQuote(){
  var s=store.settings,date=todayIso();
- return{id:"",number:allocateQuoteNumber(date),status:"draft",client:blankClient(),
+ return{id:"",number:nextQuoteNumber(date),status:"draft",client:blankClient(),
   meta:{date:date,validityDays:+s.validityDays||30,globalDiscountType:"percent",globalDiscount:0,
    priceBasis:"ttc",addTva:true,identMode:store.identMode==="sku"?"sku":"barcode",paymentTerms:s.paymentTerms||"",deliveryTerms:s.deliveryTerms||"",notes:""},
   lines:[]};
@@ -881,10 +893,16 @@ function normalizeMeta(q){
  return q;
 }
 var cur=normalizeMeta((store.draft&&store.draft.meta&&Array.isArray(store.draft.lines))?store.draft:blankQuote());
+/* Migration only: an unsaved draft restored from the old build may carry
+   a burned number (counter had advanced before saving). Re-preview the
+   recovered next number. A draft that is a saved quotation (has an id)
+   and any manually typed non-DEV number are left untouched. */
+if(numberingMigratedThisLoad&&!cur.id&&parseQuoteNumber(cur.number))
+ cur.number=nextQuoteNumber(cur.meta.date);
 var selected=new Set(), pickerProduct=null, pickerQueue=[], editProductId=null, unknownCode="", confirmCb=null;
-/* Persist the in-progress quotation right away: reloading the page
-   restores this same quotation and number instead of allocating a
-   fresh one. Only «+ عرض جديد» (or duplicating) allocates. */
+/* Persist the in-progress quotation (and the migration flag/counter)
+   right away: reloading restores this same draft and its previewed
+   number. Nothing is consumed until the quotation is saved. */
 persistDraft();
 
 function persistDraft(){store.draft=cur;saveStore()}
@@ -1063,9 +1081,8 @@ document.querySelectorAll("[data-bind]").forEach(function(el){
 });
 $("metaNumber").addEventListener("input",function(){
  cur.number=this.value;
- /* Manual edit stays allowed; a higher DEV-YYYY-NNN advances the
-    counter past it so the next new quotation cannot reuse it. */
- observeQuoteNumber(cur.number);
+ /* Manual edit stays allowed and burns nothing while typing: a higher
+    DEV-YYYY-NNN advances the counter only when this quotation is saved. */
  persistDraft();renderDevis();
 });
 $("metaDate").addEventListener("input",function(){cur.meta.date=this.value;persistDraft();renderDevis()});
@@ -1561,8 +1578,9 @@ function renderDevis(){
 function saveQuotation(){
  if(!cur.client.name.trim()){toast(t("clientRequired"),true);showView("Editor");return false}
  if(!cur.lines.length){toast(t("linesRequired"),true);showView("Editor");return false}
- /* Saving keeps the quotation's number as-is; just make sure the
-    counter is at least this high (e.g. after a manual edit). */
+ /* Saving is the moment the previewed number is consumed: advance the
+    counter to this quotation's number (a manually typed higher number
+    therefore takes effect now, on save — never while drafting). */
  observeQuoteNumber(cur.number);
  var copy=JSON.parse(JSON.stringify(cur));
  var _tt=computeTotals();copy.totalFinal=_tt.finalTotal;copy.totalLabel=_tt.finalLabel;delete copy.totalTtc;
@@ -1623,19 +1641,21 @@ $("quotesBox").addEventListener("click",function(e){
   var q=store.quotations.find(function(x){return x.id===open.getAttribute("data-open-q")});
   if(!q)return;
   cur=normalizeMeta(JSON.parse(JSON.stringify(q)));delete cur.totalTtc;delete cur.totalFinal;delete cur.totalLabel;delete cur.updatedAt;
-  /* Reopening keeps the original number — never renumber. */
-  observeQuoteNumber(cur.number);
+  /* Reopening keeps the original number — never renumber, never consume. */
   syncInputs();persistDraft();renderLines();renderTotals();renderDevis();showView("Editor");toast(t("opened")+" · "+cur.number);
  }else if(dup){
   var d=store.quotations.find(function(x){return x.id===dup.getAttribute("data-dup-q")});
   if(!d)return;
   var copy=JSON.parse(JSON.stringify(d));
-  copy.id=uid();copy.status="draft";
+  /* A duplicate opens as an unsaved draft previewing the next number;
+     it is consumed only when the duplicate is saved. Abandoning it
+     (e.g. pressing «+ عرض جديد») burns nothing. */
+  copy.id="";copy.status="draft";
+  delete copy.totalTtc;delete copy.totalFinal;delete copy.totalLabel;delete copy.updatedAt;
   normalizeMeta(copy);copy.meta.date=todayIso();
-  /* A duplicate is a new quotation: fresh next number for its date. */
-  copy.number=allocateQuoteNumber(copy.meta.date);
-  copy.updatedAt=new Date().toISOString();
-  store.quotations.unshift(copy);saveStore();renderQuotes();toast(t("duplicated")+" · "+copy.number);
+  copy.number=nextQuoteNumber(copy.meta.date);
+  cur=copy;selected.clear();
+  syncInputs();persistDraft();renderProducts();renderLines();renderTotals();renderDevis();showView("Editor");toast(t("duplicated")+" · "+cur.number);
  }else if(del){
   var id=del.getAttribute("data-del-q");
   askConfirm(t("confirmDelete"),t("confirmDeleteText"),function(){
